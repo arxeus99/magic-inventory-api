@@ -22,6 +22,7 @@ const addSchema = z.object({
 });
 
 const updateSchema = z.object({
+  cardId: z.string().min(1).optional(),
   quantity: z.number().int().positive().optional(),
   condition: z.enum(CARD_CONDITIONS).optional(),
   notes: z.string().nullable().optional(),

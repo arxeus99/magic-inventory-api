@@ -7,6 +7,7 @@ export function cardRoutes(controller: CardController): Router {
 
   router.post("/identify", asyncHandler(controller.identify));
   router.get("/", asyncHandler(controller.search));
+  router.get("/printings", asyncHandler(controller.listPrintings));
   router.get("/:id", asyncHandler(controller.getById));
   router.get("/:id/price-history", asyncHandler(controller.priceHistory));
 

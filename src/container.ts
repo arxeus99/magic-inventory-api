@@ -10,6 +10,7 @@ import { IdentifyCardUseCase } from "./application/catalog/IdentifyCardUseCase";
 import { SearchCardsUseCase } from "./application/catalog/SearchCardsUseCase";
 import { GetCardDetailUseCase } from "./application/catalog/GetCardDetailUseCase";
 import { GetPriceHistoryUseCase } from "./application/catalog/GetPriceHistoryUseCase";
+import { ListCardPrintingsUseCase } from "./application/catalog/ListCardPrintingsUseCase";
 
 import { AddInventoryItemUseCase } from "./application/inventory/AddInventoryItemUseCase";
 import { ListInventoryUseCase } from "./application/inventory/ListInventoryUseCase";
@@ -35,10 +36,11 @@ const identifyCardUseCase = new IdentifyCardUseCase(catalogService, priceSnapsho
 const searchCardsUseCase = new SearchCardsUseCase(cardRepository, priceSnapshotRepository, scryfallClient);
 const getCardDetailUseCase = new GetCardDetailUseCase(catalogService, priceSnapshotRepository);
 const getPriceHistoryUseCase = new GetPriceHistoryUseCase(priceSnapshotRepository);
+const listCardPrintingsUseCase = new ListCardPrintingsUseCase(cardRepository, priceSnapshotRepository, scryfallClient);
 
 const addInventoryItemUseCase = new AddInventoryItemUseCase(inventoryRepository, catalogService);
 const listInventoryUseCase = new ListInventoryUseCase(inventoryRepository, cardRepository, priceSnapshotRepository);
-const updateInventoryItemUseCase = new UpdateInventoryItemUseCase(inventoryRepository);
+const updateInventoryItemUseCase = new UpdateInventoryItemUseCase(inventoryRepository, catalogService);
 const removeInventoryItemUseCase = new RemoveInventoryItemUseCase(inventoryRepository);
 const getInventoryValueUseCase = new GetInventoryValueUseCase(inventoryRepository, priceSnapshotRepository);
 
@@ -53,6 +55,7 @@ export const cardController = new CardController(
   searchCardsUseCase,
   getCardDetailUseCase,
   getPriceHistoryUseCase,
+  listCardPrintingsUseCase,
 );
 
 export const inventoryController = new InventoryController(

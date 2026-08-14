@@ -62,6 +62,14 @@ export class InventoryItem {
     return this.props.acquiredPriceUsd;
   }
 
+  /** Reasigna este ítem a otra impresión/edición de una carta (p.ej. corregir la expansión). */
+  changeCard(cardId: string): void {
+    if (!cardId.trim()) {
+      throw new Error("cardId no puede estar vacío");
+    }
+    this.props.cardId = cardId;
+  }
+
   changeQuantity(newQuantity: number): void {
     if (newQuantity < 1) {
       throw new Error("La cantidad no puede ser menor que 1; elimina el ítem si llega a 0");

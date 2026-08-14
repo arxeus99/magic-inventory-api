@@ -22,6 +22,21 @@ function resolveOracleText(raw: ScryfallCard): string | null {
   return null;
 }
 
+// Algunos layouts especiales de Scryfall ("reversible_card" en ciertos Secret Lair
+// Drops, principalmente) no traen oracle_id/type_line/color_identity a nivel del
+// objeto principal — solo por cara en card_faces. Estos fallbacks cubren esos casos.
+function resolveOracleId(raw: ScryfallCard): string {
+  return raw.oracle_id ?? raw.card_faces?.[0]?.oracle_id ?? raw.id;
+}
+
+function resolveTypeLine(raw: ScryfallCard): string {
+  return raw.type_line ?? raw.card_faces?.[0]?.type_line ?? "";
+}
+
+function resolveColorIdentity(raw: ScryfallCard): string[] {
+  return raw.color_identity ?? raw.colors ?? raw.card_faces?.[0]?.colors ?? [];
+}
+
 export const ScryfallMapper = {
   toDomainCard(raw: ScryfallCard): Card {
     if (!isRarity(raw.rarity)) {
@@ -30,17 +45,17 @@ export const ScryfallMapper = {
 
     return Card.create({
       id: raw.id,
-      oracleId: raw.oracle_id,
+      oracleId: resolveOracleId(raw),
       name: raw.name,
       setCode: raw.set,
       setName: raw.set_name,
       collectorNumber: raw.collector_number,
       rarity: raw.rarity,
-      colors: raw.colors ?? [],
-      colorIdentity: raw.color_identity,
+      colors: raw.colors ?? raw.card_faces?.[0]?.colors ?? [],
+      colorIdentity: resolveColorIdentity(raw),
       manaCost: raw.mana_cost ?? null,
       cmc: raw.cmc,
-      typeLine: raw.type_line,
+      typeLine: resolveTypeLine(raw),
       oracleText: resolveOracleText(raw),
       images: resolveImages(raw),
       lang: raw.lang,

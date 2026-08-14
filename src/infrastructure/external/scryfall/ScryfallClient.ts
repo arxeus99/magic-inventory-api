@@ -62,4 +62,23 @@ export class ScryfallClient {
     const params = new URLSearchParams({ q: query, page: String(page) });
     return this.request<ScryfallList<ScryfallCard>>(`/cards/search?${params.toString()}`);
   }
+
+  /** Todas las impresiones/ediciones conocidas de una carta por nombre exacto, más antigua primero. */
+  async findAllPrintingsByName(name: string): Promise<ScryfallCard[]> {
+    const params = new URLSearchParams({
+      q: `!"${name}"`,
+      unique: "prints",
+      order: "released",
+      dir: "asc",
+    });
+    try {
+      const result = await this.request<ScryfallList<ScryfallCard>>(`/cards/search?${params.toString()}`);
+      return result.data;
+    } catch (err) {
+      if (err instanceof ExternalServiceError && err.message.includes("no encontrado")) {
+        return [];
+      }
+      throw err;
+    }
+  }
 }

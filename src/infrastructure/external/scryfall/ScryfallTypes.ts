@@ -7,7 +7,10 @@ export interface ScryfallImageUris {
 
 export interface ScryfallCardFace {
   name?: string;
+  oracle_id?: string;
+  type_line?: string;
   oracle_text?: string;
+  colors?: string[];
   image_uris?: ScryfallImageUris;
 }
 
@@ -21,17 +24,19 @@ export interface ScryfallPrices {
 
 export interface ScryfallCard {
   id: string;
-  oracle_id: string;
+  // Ausente en algunos layouts especiales (p.ej. "reversible_card" de ciertos Secret
+  // Lair Drops), donde cada cara en card_faces tiene su propio oracle_id.
+  oracle_id?: string;
   name: string;
   set: string;
   set_name: string;
   collector_number: string;
   rarity: string;
   colors?: string[];
-  color_identity: string[];
+  color_identity?: string[];
   mana_cost?: string;
   cmc: number;
-  type_line: string;
+  type_line?: string;
   oracle_text?: string;
   image_uris?: ScryfallImageUris;
   card_faces?: ScryfallCardFace[];

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { GetCardDetailUseCase } from "../../../application/catalog/GetCardDetailUseCase";
 import { GetPriceHistoryUseCase } from "../../../application/catalog/GetPriceHistoryUseCase";
 import { IdentifyCardUseCase } from "../../../application/catalog/IdentifyCardUseCase";
+import { ListCardPrintingsUseCase } from "../../../application/catalog/ListCardPrintingsUseCase";
 import { SearchCardsUseCase } from "../../../application/catalog/SearchCardsUseCase";
 import { isManaColor } from "../../../domain/catalog/ManaColor";
 import { parseOrThrow } from "../../../shared/utils/validate";
@@ -27,12 +28,17 @@ const priceHistoryQuerySchema = z.object({
   days: z.coerce.number().int().positive().max(365).optional(),
 });
 
+const printingsQuerySchema = z.object({
+  name: z.string().min(1),
+});
+
 export class CardController {
   constructor(
     private readonly identifyCardUseCase: IdentifyCardUseCase,
     private readonly searchCardsUseCase: SearchCardsUseCase,
     private readonly getCardDetailUseCase: GetCardDetailUseCase,
     private readonly getPriceHistoryUseCase: GetPriceHistoryUseCase,
+    private readonly listCardPrintingsUseCase: ListCardPrintingsUseCase,
   ) {}
 
   identify = async (req: Request, res: Response): Promise<void> => {
@@ -75,5 +81,16 @@ export class CardController {
     const query = parseOrThrow(priceHistoryQuerySchema, req.query);
     const history = await this.getPriceHistoryUseCase.execute({ cardId: req.params.id, days: query.days });
     res.json({ history: history.map(serializePriceSnapshot) });
+  };
+
+  listPrintings = async (req: Request, res: Response): Promise<void> => {
+    const query = parseOrThrow(printingsQuerySchema, req.query);
+    const printings = await this.listCardPrintingsUseCase.execute(query.name);
+    res.json({
+      printings: printings.map((p) => ({
+        card: serializeCard(p.card),
+        latestPrice: serializePriceSnapshot(p.latestPrice),
+      })),
+    });
   };
 }
