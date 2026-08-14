@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  // Neon (y otros Postgres serverless) dan una URL "pooled" para queries normales
+  // y una "direct" sin pooler para migraciones (`prisma migrate` no funciona bien
+  // a través de un connection pooler en modo transacción). En local, ambas
+  // variables apuntan a la misma URL.
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// Catálogo local de cartas, cacheado/sincronizado desde Scryfall.
+// El id es el mismo UUID que usa Scryfall para esa impresión (printing) exacta.
+model Card {
+  id               String   @id
+  oracleId         String
+  name             String
+  setCode          String
+  setName          String
+  collectorNumber  String
+  rarity           String
+  colors           String[]
+  colorIdentity    String[]
+  manaCost         String?
+  cmc              Float    @default(0)
+  typeLine         String
+  oracleText       String?
+  imageSmall       String?
+  imageNormal      String?
+  imageArtCrop     String?
+  lang             String   @default("en")
+  releasedAt       DateTime?
+  lastSyncedAt     DateTime @updatedAt
+
+  priceSnapshots   PriceSnapshot[]
+  inventoryItems   InventoryItem[]
+
+  @@index([name])
+  @@index([oracleId])
+  @@index([setCode])
+  @@index([rarity])
+}
+
+// Un snapshot diario del precio de una carta (para poder graficar tendencia).
+model PriceSnapshot {
+  id        String   @id @default(cuid())
+  cardId    String
+  card      Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  usd       Decimal? @db.Decimal(10, 2)
+  usdFoil   Decimal? @db.Decimal(10, 2)
+  eur       Decimal? @db.Decimal(10, 2)
+  eurFoil   Decimal? @db.Decimal(10, 2)
+  tix       Decimal? @db.Decimal(10, 2)
+  createdAt DateTime @default(now())
+
+  @@unique([cardId, date])
+  @@index([cardId, date])
+}
+
+enum CardCondition {
+  NM
+  LP
+  MP
+  HP
+  DAMAGED
+}
+
+// Un ítem del inventario del usuario. Cada fila es una pila de N copias
+// de la misma carta/foil/condición/idioma.
+model InventoryItem {
+  id               String        @id @default(cuid())
+  cardId           String
+  card             Card          @relation(fields: [cardId], references: [id])
+  quantity         Int           @default(1)
+  foil             Boolean       @default(false)
+  condition        CardCondition @default(NM)
+  language         String        @default("en")
+  notes            String?
+  acquiredAt       DateTime?
+  acquiredPriceUsd Decimal?      @db.Decimal(10, 2)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  @@index([cardId])
+}

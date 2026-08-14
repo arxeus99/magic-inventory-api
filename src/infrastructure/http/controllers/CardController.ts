@@ -1,0 +1,79 @@
+import { Request, Response } from "express";
+import { z } from "zod";
+import { GetCardDetailUseCase } from "../../../application/catalog/GetCardDetailUseCase";
+import { GetPriceHistoryUseCase } from "../../../application/catalog/GetPriceHistoryUseCase";
+import { IdentifyCardUseCase } from "../../../application/catalog/IdentifyCardUseCase";
+import { SearchCardsUseCase } from "../../../application/catalog/SearchCardsUseCase";
+import { isManaColor } from "../../../domain/catalog/ManaColor";
+import { parseOrThrow } from "../../../shared/utils/validate";
+import { serializeCard, serializePriceSnapshot } from "../serializers";
+
+const identifySchema = z.object({
+  ocrText: z.string().min(1),
+  setCodeHint: z.string().optional(),
+  maxCandidates: z.number().int().positive().max(10).optional(),
+});
+
+const searchQuerySchema = z.object({
+  name: z.string().optional(),
+  colors: z.string().optional(),
+  rarity: z.string().optional(),
+  setCode: z.string().optional(),
+  limit: z.coerce.number().int().positive().max(200).optional(),
+  offset: z.coerce.number().int().nonnegative().optional(),
+});
+
+const priceHistoryQuerySchema = z.object({
+  days: z.coerce.number().int().positive().max(365).optional(),
+});
+
+export class CardController {
+  constructor(
+    private readonly identifyCardUseCase: IdentifyCardUseCase,
+    private readonly searchCardsUseCase: SearchCardsUseCase,
+    private readonly getCardDetailUseCase: GetCardDetailUseCase,
+    private readonly getPriceHistoryUseCase: GetPriceHistoryUseCase,
+  ) {}
+
+  identify = async (req: Request, res: Response): Promise<void> => {
+    const input = parseOrThrow(identifySchema, req.body);
+    const result = await this.identifyCardUseCase.execute(input);
+    res.json({
+      candidates: result.candidates.map((c) => ({
+        card: serializeCard(c.card),
+        latestPrice: serializePriceSnapshot(c.latestPrice),
+        confidence: c.confidence,
+      })),
+    });
+  };
+
+  search = async (req: Request, res: Response): Promise<void> => {
+    const query = parseOrThrow(searchQuerySchema, req.query);
+    const colors = query.colors
+      ?.split(",")
+      .map((c) => c.trim().toUpperCase())
+      .filter(isManaColor);
+
+    const cards = await this.searchCardsUseCase.execute({
+      name: query.name,
+      colors,
+      rarity: query.rarity,
+      setCode: query.setCode,
+      limit: query.limit,
+      offset: query.offset,
+    });
+
+    res.json({ cards: cards.map(serializeCard) });
+  };
+
+  getById = async (req: Request, res: Response): Promise<void> => {
+    const detail = await this.getCardDetailUseCase.execute(req.params.id);
+    res.json({ card: serializeCard(detail.card), latestPrice: serializePriceSnapshot(detail.latestPrice) });
+  };
+
+  priceHistory = async (req: Request, res: Response): Promise<void> => {
+    const query = parseOrThrow(priceHistoryQuerySchema, req.query);
+    const history = await this.getPriceHistoryUseCase.execute({ cardId: req.params.id, days: query.days });
+    res.json({ history: history.map(serializePriceSnapshot) });
+  };
+}
