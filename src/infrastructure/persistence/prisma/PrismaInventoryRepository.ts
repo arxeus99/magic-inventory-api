@@ -1,12 +1,32 @@
 import { InventoryItem as PrismaItemRow, Prisma, PrismaClient } from "@prisma/client";
+import { primaryTypePriority } from "../../../domain/catalog/CardType";
 import { CardCondition, isCardCondition } from "../../../domain/inventory/CardCondition";
 import { InventoryItem } from "../../../domain/inventory/InventoryItem";
 import {
   InventoryListFilter,
   InventoryRepository,
   InventorySetSummary,
+  InventorySortField,
 } from "../../../domain/inventory/InventoryRepository";
 import { Money } from "../../../domain/pricing/Money";
+
+type ItemWithCard = Prisma.InventoryItemGetPayload<{ include: { card: true } }>;
+
+function compareSecondary(a: ItemWithCard, b: ItemWithCard, sortBy: InventorySortField): number {
+  switch (sortBy) {
+    case "name":
+      return a.card.name.localeCompare(b.card.name);
+    case "color":
+      return (a.card.colors[0] ?? "Z").localeCompare(b.card.colors[0] ?? "Z");
+    case "rarity":
+      return a.card.rarity.localeCompare(b.card.rarity);
+    case "setCode":
+      return a.card.setCode.localeCompare(b.card.setCode);
+    case "createdAt":
+    default:
+      return a.createdAt.getTime() - b.createdAt.getTime();
+  }
+}
 
 function buildWhere(filter: InventoryListFilter): Prisma.InventoryItemWhereInput {
   const cardWhere: Prisma.CardWhereInput = {};
@@ -61,32 +81,23 @@ export class PrismaInventoryRepository implements InventoryRepository {
 
     const sortBy = filter.sortBy ?? "createdAt";
     const sortDir = filter.sortDir ?? "asc";
+    const dirMul = sortDir === "asc" ? 1 : -1;
     const limit = filter.limit ?? 100;
     const offset = filter.offset ?? 0;
 
-    if (sortBy === "color") {
-      // Prisma no soporta ordenar por un campo array del lado del cliente relacionado,
-      // así que para este caso ordenamos en memoria (colección personal, volumen bajo).
-      const rows = await this.prisma.inventoryItem.findMany({ where, include: { card: true } });
-      rows.sort((a, b) => {
-        const ca = a.card.colors[0] ?? "Z";
-        const cb = b.card.colors[0] ?? "Z";
-        return sortDir === "asc" ? ca.localeCompare(cb) : cb.localeCompare(ca);
-      });
-      return rows.slice(offset, offset + limit).map(toDomain);
-    }
+    // El agrupado por tipo de carta es el orden primario fijo (no configurable) tanto
+    // en el inventario como en los mazos, para que las cartas de un mismo tipo queden
+    // siempre contiguas — por eso se ordena en memoria en vez de delegar en la base de
+    // datos: hace falta el typeLine de la carta relacionada como primer criterio antes
+    // que cualquier `sortBy` elegido por el usuario. Volumen bajo (colección personal).
+    const rows = await this.prisma.inventoryItem.findMany({ where, include: { card: true } });
+    rows.sort((a, b) => {
+      const typeDiff = primaryTypePriority(a.card.typeLine) - primaryTypePriority(b.card.typeLine);
+      if (typeDiff !== 0) return typeDiff;
+      return dirMul * compareSecondary(a, b, sortBy);
+    });
 
-    const orderBy: Prisma.InventoryItemOrderByWithRelationInput =
-      sortBy === "createdAt"
-        ? { createdAt: sortDir }
-        : sortBy === "name"
-          ? { card: { name: sortDir } }
-          : sortBy === "rarity"
-            ? { card: { rarity: sortDir } }
-            : { card: { setCode: sortDir } };
-
-    const rows = await this.prisma.inventoryItem.findMany({ where, orderBy, take: limit, skip: offset });
-    return rows.map(toDomain);
+    return rows.slice(offset, offset + limit).map(toDomain);
   }
 
   async count(filter: InventoryListFilter): Promise<number> {
