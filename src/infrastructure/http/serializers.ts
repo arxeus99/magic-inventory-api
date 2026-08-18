@@ -3,6 +3,7 @@ import { Deck } from "../../domain/deck/Deck";
 import { DeckSummary } from "../../domain/deck/DeckRepository";
 import { DeckCardView, DeckDetail } from "../../application/deck/GetDeckDetailUseCase";
 import { InventoryItem } from "../../domain/inventory/InventoryItem";
+import { PreconDeck } from "../../domain/precon/PreconDeck";
 import { PriceSnapshot } from "../../domain/pricing/PriceSnapshot";
 import { WishlistItem } from "../../domain/wishlist/WishlistItem";
 import { InventoryItemView } from "../../application/inventory/ListInventoryUseCase";
@@ -118,5 +119,26 @@ export function serializeDeckDetail(detail: DeckDetail) {
     entries: detail.entries.map(serializeDeckCardView),
     validation: detail.validation,
     totalValueUsd: detail.totalValueUsd,
+  };
+}
+
+export function serializePreconDeckSummary(deck: PreconDeck) {
+  return {
+    id: deck.id,
+    name: deck.name,
+    setCode: deck.setCode,
+    releaseDate: deck.releaseDate,
+  };
+}
+
+export function serializePreconDeckDetail(deck: PreconDeck) {
+  const commander = deck.commanderRef;
+  return {
+    id: deck.id,
+    name: deck.name,
+    setCode: deck.setCode,
+    releaseDate: deck.releaseDate,
+    commander,
+    cards: deck.cards.filter((c) => !c.isCommander),
   };
 }

@@ -1,15 +1,25 @@
 import { env } from "./env";
 import {
+  adminController,
   cardController,
   deckController,
   inventoryController,
+  preconDeckController,
   syncDailyPricesUseCase,
   wishlistController,
 } from "./container";
 import { createApp } from "./infrastructure/http/app";
 import { schedulePriceSnapshotJob } from "./infrastructure/jobs/priceSnapshotCron";
 
-const app = createApp(cardController, inventoryController, deckController, wishlistController, env.API_KEY);
+const app = createApp(
+  cardController,
+  inventoryController,
+  deckController,
+  wishlistController,
+  preconDeckController,
+  adminController,
+  env.API_KEY,
+);
 
 schedulePriceSnapshotJob(syncDailyPricesUseCase);
 

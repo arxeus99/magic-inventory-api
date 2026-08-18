@@ -2,15 +2,19 @@ import cors from "cors";
 import express, { Express } from "express";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
+import { AdminController } from "./controllers/AdminController";
 import { CardController } from "./controllers/CardController";
 import { DeckController } from "./controllers/DeckController";
 import { InventoryController } from "./controllers/InventoryController";
+import { PreconDeckController } from "./controllers/PreconDeckController";
 import { WishlistController } from "./controllers/WishlistController";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { apiKeyAuth } from "./middleware/apiKeyAuth";
+import { adminRoutes } from "./routes/adminRoutes";
 import { cardRoutes } from "./routes/cardRoutes";
 import { deckRoutes } from "./routes/deckRoutes";
 import { inventoryRoutes } from "./routes/inventoryRoutes";
+import { preconDeckRoutes } from "./routes/preconDeckRoutes";
 import { wishlistRoutes } from "./routes/wishlistRoutes";
 
 export function createApp(
@@ -18,6 +22,8 @@ export function createApp(
   inventoryController: InventoryController,
   deckController: DeckController,
   wishlistController: WishlistController,
+  preconDeckController: PreconDeckController,
+  adminController: AdminController,
   apiKey: string,
 ): Express {
   const app = express();
@@ -33,6 +39,8 @@ export function createApp(
   app.use("/inventory", apiKeyAuth(apiKey), inventoryRoutes(inventoryController));
   app.use("/decks", apiKeyAuth(apiKey), deckRoutes(deckController));
   app.use("/wishlist", apiKeyAuth(apiKey), wishlistRoutes(wishlistController));
+  app.use("/precon-decks", apiKeyAuth(apiKey), preconDeckRoutes(preconDeckController));
+  app.use("/admin", apiKeyAuth(apiKey), adminRoutes(adminController));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

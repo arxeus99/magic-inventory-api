@@ -131,3 +131,32 @@ model DeckCard {
   @@unique([deckId, cardId])
   @@index([cardId])
 }
+
+// Catálogo de mazos preconstruidos oficiales de Commander, espejo de MTGJSON
+// (https://mtgjson.com) — Scryfall no modela "mazo precon" como objeto propio.
+// El índice (metadata) se sincroniza entero una vez; las cartas de cada mazo se
+// traen bajo demanda la primera vez que alguien lo abre (ver PreconDeckCatalogService).
+model PreconDeck {
+  id          String           @id @default(cuid())
+  mtgjsonCode String           @unique
+  name        String
+  setCode     String
+  releaseDate DateTime?
+  cards       PreconDeckCard[]
+
+  @@index([name])
+}
+
+// Una carta dentro de un mazo precon. scryfallId es un string suelto (no FK a Card):
+// puede no estar cacheada localmente todavía hasta que alguien importe este precon.
+model PreconDeckCard {
+  id           String     @id @default(cuid())
+  preconDeckId String
+  preconDeck   PreconDeck @relation(fields: [preconDeckId], references: [id], onDelete: Cascade)
+  scryfallId   String
+  name         String
+  quantity     Int        @default(1)
+  isCommander  Boolean    @default(false)
+
+  @@index([preconDeckId])
+}

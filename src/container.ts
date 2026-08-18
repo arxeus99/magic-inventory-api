@@ -3,8 +3,10 @@ import { prisma } from "./infrastructure/persistence/prisma/client";
 import { PrismaCardRepository } from "./infrastructure/persistence/prisma/PrismaCardRepository";
 import { PrismaDeckRepository } from "./infrastructure/persistence/prisma/PrismaDeckRepository";
 import { PrismaInventoryRepository } from "./infrastructure/persistence/prisma/PrismaInventoryRepository";
+import { PrismaPreconDeckRepository } from "./infrastructure/persistence/prisma/PrismaPreconDeckRepository";
 import { PrismaPriceSnapshotRepository } from "./infrastructure/persistence/prisma/PrismaPriceSnapshotRepository";
 import { PrismaWishlistRepository } from "./infrastructure/persistence/prisma/PrismaWishlistRepository";
+import { MtgJsonClient } from "./infrastructure/external/mtgjson/MtgJsonClient";
 import { ScryfallClient } from "./infrastructure/external/scryfall/ScryfallClient";
 
 import { DeckValidationService } from "./domain/deck/DeckValidationService";
@@ -38,11 +40,18 @@ import { MoveWishlistItemToInventoryUseCase } from "./application/wishlist/MoveW
 import { RemoveWishlistItemUseCase } from "./application/wishlist/RemoveWishlistItemUseCase";
 import { UpdateWishlistItemUseCase } from "./application/wishlist/UpdateWishlistItemUseCase";
 
+import { GetPreconDeckDetailUseCase } from "./application/precon/GetPreconDeckDetailUseCase";
+import { ImportPreconDeckUseCase } from "./application/precon/ImportPreconDeckUseCase";
+import { PreconDeckCatalogService } from "./application/precon/PreconDeckCatalogService";
+import { SearchPreconDecksUseCase } from "./application/precon/SearchPreconDecksUseCase";
+
 import { SyncDailyPricesUseCase } from "./application/pricing/SyncDailyPricesUseCase";
 
+import { AdminController } from "./infrastructure/http/controllers/AdminController";
 import { CardController } from "./infrastructure/http/controllers/CardController";
 import { DeckController } from "./infrastructure/http/controllers/DeckController";
 import { InventoryController } from "./infrastructure/http/controllers/InventoryController";
+import { PreconDeckController } from "./infrastructure/http/controllers/PreconDeckController";
 import { WishlistController } from "./infrastructure/http/controllers/WishlistController";
 
 // Composition root: wiring manual de dependencias (sin framework de DI, el proyecto es
@@ -52,7 +61,9 @@ const inventoryRepository = new PrismaInventoryRepository(prisma);
 const priceSnapshotRepository = new PrismaPriceSnapshotRepository(prisma);
 const deckRepository = new PrismaDeckRepository(prisma);
 const wishlistRepository = new PrismaWishlistRepository(prisma);
+const preconDeckRepository = new PrismaPreconDeckRepository(prisma);
 const scryfallClient = new ScryfallClient(env.SCRYFALL_BASE_URL);
+const mtgJsonClient = new MtgJsonClient();
 
 const deckValidationService = new DeckValidationService();
 
@@ -92,6 +103,17 @@ const updateWishlistItemUseCase = new UpdateWishlistItemUseCase(wishlistReposito
 const removeWishlistItemUseCase = new RemoveWishlistItemUseCase(wishlistRepository);
 const moveWishlistItemToInventoryUseCase = new MoveWishlistItemToInventoryUseCase(
   wishlistRepository,
+  inventoryRepository,
+);
+
+const preconDeckCatalogService = new PreconDeckCatalogService(preconDeckRepository, mtgJsonClient);
+const searchPreconDecksUseCase = new SearchPreconDecksUseCase(preconDeckRepository, preconDeckCatalogService);
+const getPreconDeckDetailUseCase = new GetPreconDeckDetailUseCase(preconDeckRepository, preconDeckCatalogService);
+const importPreconDeckUseCase = new ImportPreconDeckUseCase(
+  preconDeckRepository,
+  preconDeckCatalogService,
+  deckRepository,
+  catalogService,
   inventoryRepository,
 );
 
@@ -136,3 +158,11 @@ export const wishlistController = new WishlistController(
   removeWishlistItemUseCase,
   moveWishlistItemToInventoryUseCase,
 );
+
+export const preconDeckController = new PreconDeckController(
+  searchPreconDecksUseCase,
+  getPreconDeckDetailUseCase,
+  importPreconDeckUseCase,
+);
+
+export const adminController = new AdminController(syncDailyPricesUseCase);
