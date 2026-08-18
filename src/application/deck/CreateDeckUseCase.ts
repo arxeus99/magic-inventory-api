@@ -3,6 +3,7 @@ import { DeckFormat } from "../../domain/deck/DeckFormat";
 import { DeckRepository } from "../../domain/deck/DeckRepository";
 
 export interface CreateDeckInput {
+  userId: string;
   name: string;
   format: DeckFormat;
 }
@@ -12,6 +13,7 @@ export class CreateDeckUseCase {
 
   async execute(input: CreateDeckInput): Promise<Deck> {
     const deck = Deck.create({
+      userId: input.userId,
       name: input.name,
       format: input.format,
       commanderCardId: null,

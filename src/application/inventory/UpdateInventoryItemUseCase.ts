@@ -6,6 +6,7 @@ import { NotFoundError } from "../../shared/errors/AppError";
 
 export interface UpdateInventoryItemInput {
   id: string;
+  userId: string;
   cardId?: string;
   quantity?: number;
   condition?: CardCondition;
@@ -20,7 +21,7 @@ export class UpdateInventoryItemUseCase {
 
   async execute(input: UpdateInventoryItemInput): Promise<InventoryItem> {
     const item = await this.inventoryRepository.findById(input.id);
-    if (!item) {
+    if (!item || item.userId !== input.userId) {
       throw new NotFoundError(`No se encontró el ítem de inventario ${input.id}`);
     }
 

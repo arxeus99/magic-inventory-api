@@ -2,14 +2,25 @@ import { env } from "./env";
 import { prisma } from "./infrastructure/persistence/prisma/client";
 import { PrismaCardRepository } from "./infrastructure/persistence/prisma/PrismaCardRepository";
 import { PrismaDeckRepository } from "./infrastructure/persistence/prisma/PrismaDeckRepository";
+import { PrismaEmailVerificationCodeRepository } from "./infrastructure/persistence/prisma/PrismaEmailVerificationCodeRepository";
 import { PrismaInventoryRepository } from "./infrastructure/persistence/prisma/PrismaInventoryRepository";
 import { PrismaPreconDeckRepository } from "./infrastructure/persistence/prisma/PrismaPreconDeckRepository";
 import { PrismaPriceSnapshotRepository } from "./infrastructure/persistence/prisma/PrismaPriceSnapshotRepository";
+import { PrismaUserRepository } from "./infrastructure/persistence/prisma/PrismaUserRepository";
 import { PrismaWishlistRepository } from "./infrastructure/persistence/prisma/PrismaWishlistRepository";
 import { MtgJsonClient } from "./infrastructure/external/mtgjson/MtgJsonClient";
+import { ResendEmailSender } from "./infrastructure/external/resend/ResendEmailSender";
 import { ScryfallClient } from "./infrastructure/external/scryfall/ScryfallClient";
+import { BcryptPasswordHasher } from "./infrastructure/security/BcryptPasswordHasher";
+import { JwtTokenService } from "./infrastructure/security/JwtTokenService";
 
 import { DeckValidationService } from "./domain/deck/DeckValidationService";
+
+import { LoginUseCase } from "./application/auth/LoginUseCase";
+import { RegisterUserUseCase } from "./application/auth/RegisterUserUseCase";
+import { ResendVerificationCodeUseCase } from "./application/auth/ResendVerificationCodeUseCase";
+import { VerificationCodeService } from "./application/auth/VerificationCodeService";
+import { VerifyEmailUseCase } from "./application/auth/VerifyEmailUseCase";
 
 import { CardCatalogService } from "./application/catalog/CardCatalogService";
 import { GetCardDetailUseCase } from "./application/catalog/GetCardDetailUseCase";
@@ -49,6 +60,7 @@ import { SearchPreconDecksUseCase } from "./application/precon/SearchPreconDecks
 import { SyncDailyPricesUseCase } from "./application/pricing/SyncDailyPricesUseCase";
 
 import { AdminController } from "./infrastructure/http/controllers/AdminController";
+import { AuthController } from "./infrastructure/http/controllers/AuthController";
 import { CardController } from "./infrastructure/http/controllers/CardController";
 import { DeckController } from "./infrastructure/http/controllers/DeckController";
 import { InventoryController } from "./infrastructure/http/controllers/InventoryController";
@@ -63,10 +75,31 @@ const priceSnapshotRepository = new PrismaPriceSnapshotRepository(prisma);
 const deckRepository = new PrismaDeckRepository(prisma);
 const wishlistRepository = new PrismaWishlistRepository(prisma);
 const preconDeckRepository = new PrismaPreconDeckRepository(prisma);
+const userRepository = new PrismaUserRepository(prisma);
+const emailVerificationCodeRepository = new PrismaEmailVerificationCodeRepository(prisma);
 const scryfallClient = new ScryfallClient(env.SCRYFALL_BASE_URL);
 const mtgJsonClient = new MtgJsonClient();
 
+const passwordHasher = new BcryptPasswordHasher();
+export const tokenService = new JwtTokenService(env.JWT_SECRET);
+const emailSender = new ResendEmailSender(env.RESEND_API_KEY, env.EMAIL_FROM);
+const verificationCodeService = new VerificationCodeService(emailVerificationCodeRepository, passwordHasher, emailSender);
+
 const deckValidationService = new DeckValidationService();
+
+const registerUserUseCase = new RegisterUserUseCase(userRepository, passwordHasher, verificationCodeService);
+const verifyEmailUseCase = new VerifyEmailUseCase(
+  userRepository,
+  emailVerificationCodeRepository,
+  passwordHasher,
+  tokenService,
+);
+const resendVerificationCodeUseCase = new ResendVerificationCodeUseCase(
+  userRepository,
+  emailVerificationCodeRepository,
+  verificationCodeService,
+);
+const loginUseCase = new LoginUseCase(userRepository, passwordHasher, tokenService);
 
 const catalogService = new CardCatalogService(cardRepository, priceSnapshotRepository, scryfallClient);
 
@@ -123,6 +156,14 @@ export const syncDailyPricesUseCase = new SyncDailyPricesUseCase(
   cardRepository,
   priceSnapshotRepository,
   scryfallClient,
+);
+
+export const authController = new AuthController(
+  registerUserUseCase,
+  verifyEmailUseCase,
+  resendVerificationCodeUseCase,
+  loginUseCase,
+  userRepository,
 );
 
 export const cardController = new CardController(

@@ -1,5 +1,6 @@
 export interface WishlistItemProps {
   id?: string;
+  userId: string;
   cardId: string;
   quantity: number;
   foil: boolean;
@@ -21,6 +22,10 @@ export class WishlistItem {
 
   get id(): string | undefined {
     return this.props.id;
+  }
+
+  get userId(): string {
+    return this.props.userId;
   }
 
   get cardId(): string {

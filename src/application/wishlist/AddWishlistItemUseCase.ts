@@ -4,6 +4,7 @@ import { WishlistRepository } from "../../domain/wishlist/WishlistRepository";
 import { NotFoundError, ValidationError } from "../../shared/errors/AppError";
 
 export interface AddWishlistItemInput {
+  userId: string;
   cardId: string;
   quantity?: number;
   foil?: boolean;
@@ -27,13 +28,14 @@ export class AddWishlistItemUseCase {
       throw new NotFoundError(`No se encontró la carta ${input.cardId}`);
     }
 
-    const existing = await this.wishlistRepository.findByCardId(card.id);
+    const existing = await this.wishlistRepository.findByCardId(input.userId, card.id);
     if (existing) {
       existing.changeQuantity(existing.quantity + quantity);
       return this.wishlistRepository.save(existing);
     }
 
     const item = WishlistItem.create({
+      userId: input.userId,
       cardId: card.id,
       quantity,
       foil: input.foil ?? false,

@@ -6,6 +6,7 @@ import { NotFoundError, ValidationError } from "../../shared/errors/AppError";
 import { CardCatalogService } from "../catalog/CardCatalogService";
 
 export interface AddInventoryItemInput {
+  userId: string;
   cardId: string;
   quantity?: number;
   foil?: boolean;
@@ -41,13 +42,14 @@ export class AddInventoryItemUseCase {
     const condition = input.condition ?? "NM";
     const language = input.language ?? "en";
 
-    const existing = await this.inventoryRepository.findMatching(card.id, foil, condition, language);
+    const existing = await this.inventoryRepository.findMatching(input.userId, card.id, foil, condition, language);
     if (existing) {
       existing.changeQuantity(existing.quantity + quantity);
       return this.inventoryRepository.save(existing);
     }
 
     const item = InventoryItem.create({
+      userId: input.userId,
       cardId: card.id,
       quantity,
       foil,

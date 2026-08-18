@@ -97,7 +97,7 @@ export class CardController {
   };
 
   getOwnership = async (req: Request, res: Response): Promise<void> => {
-    const ownership = await this.getCardOwnershipUseCase.execute(req.params.oracleId);
+    const ownership = await this.getCardOwnershipUseCase.execute(req.userId!, req.params.oracleId);
     res.json(ownership);
   };
 }

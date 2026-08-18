@@ -1,3 +1,4 @@
+import { User } from "../../domain/auth/User";
 import { Card } from "../../domain/catalog/Card";
 import { Deck } from "../../domain/deck/Deck";
 import { DeckSummary } from "../../domain/deck/DeckRepository";
@@ -8,6 +9,15 @@ import { PriceSnapshot } from "../../domain/pricing/PriceSnapshot";
 import { WishlistItem } from "../../domain/wishlist/WishlistItem";
 import { InventoryItemView } from "../../application/inventory/ListInventoryUseCase";
 import { WishlistItemView } from "../../application/wishlist/ListWishlistUseCase";
+
+export function serializeUser(user: User) {
+  return {
+    id: user.id,
+    email: user.email,
+    username: user.username,
+    emailVerified: user.isEmailVerified,
+  };
+}
 
 export function serializeCard(card: Card) {
   return {

@@ -3,7 +3,7 @@ import { DeckRepository, DeckSummary } from "../../domain/deck/DeckRepository";
 export class ListDecksUseCase {
   constructor(private readonly deckRepository: DeckRepository) {}
 
-  execute(): Promise<DeckSummary[]> {
-    return this.deckRepository.list();
+  execute(userId: string): Promise<DeckSummary[]> {
+    return this.deckRepository.list(userId);
   }
 }

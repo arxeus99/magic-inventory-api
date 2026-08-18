@@ -16,8 +16,8 @@ export class GetInventoryValueUseCase {
     private readonly priceSnapshotRepository: PriceSnapshotRepository,
   ) {}
 
-  async execute(): Promise<InventoryValueResult> {
-    const items = await this.inventoryRepository.list({ limit: 100_000 });
+  async execute(userId: string): Promise<InventoryValueResult> {
+    const items = await this.inventoryRepository.list({ userId, limit: 100_000 });
     const cardIds = [...new Set(items.map((i) => i.cardId))];
     const prices = await this.priceSnapshotRepository.findLatestByCardIds(cardIds);
 

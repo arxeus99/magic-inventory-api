@@ -4,6 +4,7 @@ import { NotFoundError } from "../../shared/errors/AppError";
 
 export interface UpdateWishlistItemInput {
   id: string;
+  userId: string;
   quantity?: number;
   notes?: string | null;
 }
@@ -13,7 +14,7 @@ export class UpdateWishlistItemUseCase {
 
   async execute(input: UpdateWishlistItemInput): Promise<WishlistItem> {
     const item = await this.wishlistRepository.findById(input.id);
-    if (!item) {
+    if (!item || item.userId !== input.userId) {
       throw new NotFoundError(`No se encontró el ítem de buscados ${input.id}`);
     }
 

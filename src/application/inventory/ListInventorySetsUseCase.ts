@@ -4,7 +4,7 @@ import { InventoryRepository, InventorySetSummary } from "../../domain/inventory
 export class ListInventorySetsUseCase {
   constructor(private readonly inventoryRepository: InventoryRepository) {}
 
-  execute(): Promise<InventorySetSummary[]> {
-    return this.inventoryRepository.listDistinctSets();
+  execute(userId: string): Promise<InventorySetSummary[]> {
+    return this.inventoryRepository.listDistinctSets(userId);
   }
 }

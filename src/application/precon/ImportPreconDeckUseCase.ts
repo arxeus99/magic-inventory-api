@@ -8,6 +8,7 @@ import { sleep } from "../../shared/utils/sleep";
 import { PreconDeckCatalogService } from "./PreconDeckCatalogService";
 
 export interface ImportPreconDeckInput {
+  userId: string;
   preconDeckId: string;
   deckName?: string;
 }
@@ -49,6 +50,7 @@ export class ImportPreconDeckUseCase {
     const full = await this.preconCatalogService.ensureCardsCached(precon);
 
     const deck = Deck.create({
+      userId: input.userId,
       name: input.deckName?.trim() || full.name,
       format: "commander",
       commanderCardId: null,
@@ -66,7 +68,7 @@ export class ImportPreconDeckUseCase {
           deck.addCard(card.id, ref.quantity);
         }
 
-        const owned = await this.inventoryRepository.sumQuantityByOracleId(card.oracleId);
+        const owned = await this.inventoryRepository.sumQuantityByOracleId(input.userId, card.oracleId);
         if (owned < ref.quantity) {
           missingFromCollection.push({
             cardId: card.id,

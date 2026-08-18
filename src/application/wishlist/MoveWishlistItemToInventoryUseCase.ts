@@ -10,13 +10,14 @@ export class MoveWishlistItemToInventoryUseCase {
     private readonly inventoryRepository: InventoryRepository,
   ) {}
 
-  async execute(wishlistItemId: string): Promise<InventoryItem> {
+  async execute(wishlistItemId: string, userId: string): Promise<InventoryItem> {
     const wishlistItem = await this.wishlistRepository.findById(wishlistItemId);
-    if (!wishlistItem) {
+    if (!wishlistItem || wishlistItem.userId !== userId) {
       throw new NotFoundError(`No se encontró el ítem de buscados ${wishlistItemId}`);
     }
 
     const existing = await this.inventoryRepository.findMatching(
+      userId,
       wishlistItem.cardId,
       wishlistItem.foil,
       "NM",
@@ -30,6 +31,7 @@ export class MoveWishlistItemToInventoryUseCase {
     } else {
       inventoryItem = await this.inventoryRepository.save(
         InventoryItem.create({
+          userId,
           cardId: wishlistItem.cardId,
           quantity: wishlistItem.quantity,
           foil: wishlistItem.foil,

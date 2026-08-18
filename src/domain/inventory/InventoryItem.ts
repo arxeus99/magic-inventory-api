@@ -3,6 +3,7 @@ import { Money } from "../pricing/Money";
 
 export interface InventoryItemProps {
   id?: string;
+  userId: string;
   cardId: string;
   quantity: number;
   foil: boolean;
@@ -28,6 +29,10 @@ export class InventoryItem {
 
   get id(): string | undefined {
     return this.props.id;
+  }
+
+  get userId(): string {
+    return this.props.userId;
   }
 
   get cardId(): string {

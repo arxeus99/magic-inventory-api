@@ -11,6 +11,7 @@ function toDomain(row: DeckRowWithCards): Deck {
   }
   return Deck.create({
     id: row.id,
+    userId: row.userId,
     name: row.name,
     format: row.format,
     commanderCardId: row.commanderCardId,
@@ -28,8 +29,9 @@ export class PrismaDeckRepository implements DeckRepository {
     return row ? toDomain(row) : null;
   }
 
-  async list(): Promise<DeckSummary[]> {
+  async list(userId: string): Promise<DeckSummary[]> {
     const rows = await this.prisma.deck.findMany({
+      where: { userId },
       include: { cards: true },
       orderBy: { updatedAt: "desc" },
     });
@@ -53,6 +55,7 @@ export class PrismaDeckRepository implements DeckRepository {
     if (!props.id) {
       const row = await this.prisma.deck.create({
         data: {
+          userId: props.userId,
           name: props.name,
           format: props.format,
           commanderCardId: props.commanderCardId,

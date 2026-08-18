@@ -31,28 +31,28 @@ export class WishlistController {
 
   add = async (req: Request, res: Response): Promise<void> => {
     const input = parseOrThrow(addSchema, req.body);
-    const item = await this.addWishlistItemUseCase.execute(input);
+    const item = await this.addWishlistItemUseCase.execute({ ...input, userId: req.userId! });
     res.status(201).json({ item: serializeWishlistItem(item) });
   };
 
-  list = async (_req: Request, res: Response): Promise<void> => {
-    const views = await this.listWishlistUseCase.execute();
+  list = async (req: Request, res: Response): Promise<void> => {
+    const views = await this.listWishlistUseCase.execute(req.userId!);
     res.json({ items: views.map(serializeWishlistItemView) });
   };
 
   update = async (req: Request, res: Response): Promise<void> => {
     const body = parseOrThrow(updateSchema, req.body);
-    const item = await this.updateWishlistItemUseCase.execute({ id: req.params.id, ...body });
+    const item = await this.updateWishlistItemUseCase.execute({ id: req.params.id, userId: req.userId!, ...body });
     res.json({ item: serializeWishlistItem(item) });
   };
 
   remove = async (req: Request, res: Response): Promise<void> => {
-    await this.removeWishlistItemUseCase.execute(req.params.id);
+    await this.removeWishlistItemUseCase.execute(req.params.id, req.userId!);
     res.status(204).send();
   };
 
   moveToInventory = async (req: Request, res: Response): Promise<void> => {
-    const inventoryItem = await this.moveWishlistItemToInventoryUseCase.execute(req.params.id);
+    const inventoryItem = await this.moveWishlistItemToInventoryUseCase.execute(req.params.id, req.userId!);
     res.status(201).json({ item: serializeInventoryItem(inventoryItem) });
   };
 }

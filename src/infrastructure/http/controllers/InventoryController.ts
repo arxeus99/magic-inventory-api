@@ -52,7 +52,7 @@ export class InventoryController {
 
   add = async (req: Request, res: Response): Promise<void> => {
     const input = parseOrThrow(addSchema, req.body);
-    const item = await this.addInventoryItemUseCase.execute(input);
+    const item = await this.addInventoryItemUseCase.execute({ ...input, userId: req.userId! });
     res.status(201).json({ item: serializeInventoryItem(item) });
   };
 
@@ -64,6 +64,7 @@ export class InventoryController {
       .filter(isManaColor);
 
     const { items, total } = await this.listInventoryUseCase.execute({
+      userId: req.userId!,
       name: query.name,
       colors,
       rarity: query.rarity,
@@ -77,24 +78,28 @@ export class InventoryController {
     res.json({ items: items.map(serializeInventoryItemView), total });
   };
 
-  sets = async (_req: Request, res: Response): Promise<void> => {
-    const sets = await this.listInventorySetsUseCase.execute();
+  sets = async (req: Request, res: Response): Promise<void> => {
+    const sets = await this.listInventorySetsUseCase.execute(req.userId!);
     res.json({ sets });
   };
 
   update = async (req: Request, res: Response): Promise<void> => {
     const body = parseOrThrow(updateSchema, req.body);
-    const item = await this.updateInventoryItemUseCase.execute({ id: req.params.id, ...body });
+    const item = await this.updateInventoryItemUseCase.execute({
+      id: req.params.id,
+      userId: req.userId!,
+      ...body,
+    });
     res.json({ item: serializeInventoryItem(item) });
   };
 
   remove = async (req: Request, res: Response): Promise<void> => {
-    await this.removeInventoryItemUseCase.execute(req.params.id);
+    await this.removeInventoryItemUseCase.execute(req.params.id, req.userId!);
     res.status(204).send();
   };
 
-  value = async (_req: Request, res: Response): Promise<void> => {
-    const result = await this.getInventoryValueUseCase.execute();
+  value = async (req: Request, res: Response): Promise<void> => {
+    const result = await this.getInventoryValueUseCase.execute(req.userId!);
     res.json(result);
   };
 }

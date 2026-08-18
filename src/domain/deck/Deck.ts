@@ -7,6 +7,7 @@ export interface DeckEntry {
 
 export interface DeckProps {
   id?: string;
+  userId: string;
   name: string;
   format: DeckFormat;
   commanderCardId: string | null;
@@ -36,6 +37,10 @@ export class Deck {
 
   get id(): string | undefined {
     return this.props.id;
+  }
+
+  get userId(): string {
+    return this.props.userId;
   }
 
   get name(): string {

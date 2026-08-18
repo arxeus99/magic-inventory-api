@@ -1,23 +1,27 @@
 import { env } from "./env";
 import {
   adminController,
+  authController,
   cardController,
   deckController,
   inventoryController,
   preconDeckController,
   syncDailyPricesUseCase,
+  tokenService,
   wishlistController,
 } from "./container";
 import { createApp } from "./infrastructure/http/app";
 import { schedulePriceSnapshotJob } from "./infrastructure/jobs/priceSnapshotCron";
 
 const app = createApp(
+  authController,
   cardController,
   inventoryController,
   deckController,
   wishlistController,
   preconDeckController,
   adminController,
+  tokenService,
   env.API_KEY,
 );
 

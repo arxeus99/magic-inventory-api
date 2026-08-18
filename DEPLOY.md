@@ -49,6 +49,20 @@ VITE_API_KEY="<la API_KEY que generó Render>"
 La web sigue corriendo en tu máquina (`npm run dev`), pero ahora habla con la
 base de datos y API reales en la nube en vez de tu Postgres local.
 
+## 5. Email de verificación con Resend (gratis, 100 emails/día)
+
+1. Ve a [resend.com](https://resend.com) y crea una cuenta gratis.
+2. Dashboard → "API Keys" → crea una y cópiala.
+3. En Render, en la variable `RESEND_API_KEY` (marcada `sync: false`), pega esa key.
+
+**Importante — límite del modo de pruebas de Resend:** hasta que no verifiques un
+dominio propio en Resend (Dashboard → Domains), solo podrás enviar emails desde
+`onboarding@resend.dev` y únicamente **a la dirección de email con la que creaste
+la cuenta de Resend**. Si alguien se registra en la app con otro email, el envío
+del código fallará. Para abrir el registro a cualquier persona hace falta
+verificar un dominio propio en Resend y cambiar `EMAIL_FROM` a una dirección de
+ese dominio.
+
 ## Nota sobre el "sleep" de Render
 
 El plan free de Render apaga el servicio tras 15 minutos sin tráfico. La primera

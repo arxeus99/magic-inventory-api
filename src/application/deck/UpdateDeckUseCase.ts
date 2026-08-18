@@ -5,6 +5,7 @@ import { NotFoundError, ValidationError } from "../../shared/errors/AppError";
 
 export interface UpdateDeckInput {
   deckId: string;
+  userId: string;
   name?: string;
   /** undefined = no tocar, null = quitar comandante, string = fijar comandante */
   commanderCardId?: string | null;
@@ -18,7 +19,7 @@ export class UpdateDeckUseCase {
 
   async execute(input: UpdateDeckInput): Promise<Deck> {
     const deck = await this.deckRepository.findById(input.deckId);
-    if (!deck) {
+    if (!deck || deck.userId !== input.userId) {
       throw new NotFoundError(`No se encontró el mazo ${input.deckId}`);
     }
 

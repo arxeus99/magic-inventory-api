@@ -34,7 +34,7 @@ function buildWhere(filter: InventoryListFilter): Prisma.InventoryItemWhereInput
   if (filter.rarity) cardWhere.rarity = filter.rarity;
   if (filter.setCode) cardWhere.setCode = filter.setCode.toLowerCase();
   if (filter.colors?.length) cardWhere.colors = { hasSome: filter.colors };
-  return Object.keys(cardWhere).length ? { card: cardWhere } : {};
+  return { userId: filter.userId, ...(Object.keys(cardWhere).length ? { card: cardWhere } : {}) };
 }
 
 function toDomain(row: PrismaItemRow): InventoryItem {
@@ -43,6 +43,7 @@ function toDomain(row: PrismaItemRow): InventoryItem {
   }
   return InventoryItem.create({
     id: row.id,
+    userId: row.userId,
     cardId: row.cardId,
     quantity: row.quantity,
     foil: row.foil,
@@ -65,13 +66,14 @@ export class PrismaInventoryRepository implements InventoryRepository {
   }
 
   async findMatching(
+    userId: string,
     cardId: string,
     foil: boolean,
     condition: string,
     language: string,
   ): Promise<InventoryItem | null> {
     const row = await this.prisma.inventoryItem.findFirst({
-      where: { cardId, foil, condition: condition as CardCondition, language },
+      where: { userId, cardId, foil, condition: condition as CardCondition, language },
     });
     return row ? toDomain(row) : null;
   }
@@ -105,9 +107,9 @@ export class PrismaInventoryRepository implements InventoryRepository {
     return this.prisma.inventoryItem.count({ where });
   }
 
-  async listDistinctSets(): Promise<InventorySetSummary[]> {
+  async listDistinctSets(userId: string): Promise<InventorySetSummary[]> {
     const cards = await this.prisma.card.findMany({
-      where: { inventoryItems: { some: {} } },
+      where: { inventoryItems: { some: { userId } } },
       select: { setCode: true, setName: true },
       distinct: ["setCode"],
       orderBy: { setName: "asc" },
@@ -115,9 +117,9 @@ export class PrismaInventoryRepository implements InventoryRepository {
     return cards;
   }
 
-  async sumQuantityByOracleId(oracleId: string): Promise<number> {
+  async sumQuantityByOracleId(userId: string, oracleId: string): Promise<number> {
     const result = await this.prisma.inventoryItem.aggregate({
-      where: { card: { oracleId } },
+      where: { userId, card: { oracleId } },
       _sum: { quantity: true },
     });
     return result._sum.quantity ?? 0;
@@ -126,6 +128,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
   async save(item: InventoryItem): Promise<InventoryItem> {
     const props = item.toProps();
     const data = {
+      userId: props.userId,
       cardId: props.cardId,
       quantity: props.quantity,
       foil: props.foil,

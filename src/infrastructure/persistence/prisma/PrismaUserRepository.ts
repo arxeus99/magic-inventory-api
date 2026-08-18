@@ -1,0 +1,50 @@
+import { PrismaClient, User as PrismaUserRow } from "@prisma/client";
+import { User } from "../../../domain/auth/User";
+import { UserRepository } from "../../../domain/auth/UserRepository";
+
+function toDomain(row: PrismaUserRow): User {
+  return User.create({
+    id: row.id,
+    email: row.email,
+    username: row.username,
+    passwordHash: row.passwordHash,
+    emailVerifiedAt: row.emailVerifiedAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  });
+}
+
+export class PrismaUserRepository implements UserRepository {
+  constructor(private readonly prisma: PrismaClient) {}
+
+  async findById(id: string): Promise<User | null> {
+    const row = await this.prisma.user.findUnique({ where: { id } });
+    return row ? toDomain(row) : null;
+  }
+
+  async findByEmail(email: string): Promise<User | null> {
+    const row = await this.prisma.user.findUnique({ where: { email: email.trim().toLowerCase() } });
+    return row ? toDomain(row) : null;
+  }
+
+  async findByUsername(username: string): Promise<User | null> {
+    const row = await this.prisma.user.findUnique({ where: { username: username.trim() } });
+    return row ? toDomain(row) : null;
+  }
+
+  async save(user: User): Promise<User> {
+    const props = user.toProps();
+    const data = {
+      email: props.email,
+      username: props.username,
+      passwordHash: props.passwordHash,
+      emailVerifiedAt: props.emailVerifiedAt,
+    };
+
+    const row = props.id
+      ? await this.prisma.user.update({ where: { id: props.id }, data })
+      : await this.prisma.user.create({ data });
+
+    return toDomain(row);
+  }
+}

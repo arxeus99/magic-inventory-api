@@ -45,35 +45,35 @@ export class DeckController {
 
   create = async (req: Request, res: Response): Promise<void> => {
     const input = parseOrThrow(createSchema, req.body);
-    const deck = await this.createDeckUseCase.execute(input);
+    const deck = await this.createDeckUseCase.execute({ ...input, userId: req.userId! });
     res.status(201).json({ deck: serializeDeck(deck) });
   };
 
-  list = async (_req: Request, res: Response): Promise<void> => {
-    const decks = await this.listDecksUseCase.execute();
+  list = async (req: Request, res: Response): Promise<void> => {
+    const decks = await this.listDecksUseCase.execute(req.userId!);
     res.json({ decks: decks.map(serializeDeckSummary) });
   };
 
   getById = async (req: Request, res: Response): Promise<void> => {
-    const detail = await this.getDeckDetailUseCase.execute(req.params.id);
+    const detail = await this.getDeckDetailUseCase.execute(req.params.id, req.userId!);
     res.json(serializeDeckDetail(detail));
   };
 
   update = async (req: Request, res: Response): Promise<void> => {
     const body = parseOrThrow(updateSchema, req.body);
-    const deck = await this.updateDeckUseCase.execute({ deckId: req.params.id, ...body });
+    const deck = await this.updateDeckUseCase.execute({ deckId: req.params.id, userId: req.userId!, ...body });
     res.json({ deck: serializeDeck(deck) });
   };
 
   remove = async (req: Request, res: Response): Promise<void> => {
-    await this.deleteDeckUseCase.execute(req.params.id);
+    await this.deleteDeckUseCase.execute(req.params.id, req.userId!);
     res.status(204).send();
   };
 
   addCard = async (req: Request, res: Response): Promise<void> => {
     const body = parseOrThrow(addCardSchema, req.body);
-    await this.addCardToDeckUseCase.execute({ deckId: req.params.id, ...body });
-    const detail = await this.getDeckDetailUseCase.execute(req.params.id);
+    await this.addCardToDeckUseCase.execute({ deckId: req.params.id, userId: req.userId!, ...body });
+    const detail = await this.getDeckDetailUseCase.execute(req.params.id, req.userId!);
     res.status(201).json(serializeDeckDetail(detail));
   };
 
@@ -81,16 +81,17 @@ export class DeckController {
     const body = parseOrThrow(setQuantitySchema, req.body);
     await this.setDeckCardQuantityUseCase.execute({
       deckId: req.params.id,
+      userId: req.userId!,
       cardId: req.params.cardId,
       quantity: body.quantity,
     });
-    const detail = await this.getDeckDetailUseCase.execute(req.params.id);
+    const detail = await this.getDeckDetailUseCase.execute(req.params.id, req.userId!);
     res.json(serializeDeckDetail(detail));
   };
 
   removeCard = async (req: Request, res: Response): Promise<void> => {
-    await this.removeCardFromDeckUseCase.execute(req.params.id, req.params.cardId);
-    const detail = await this.getDeckDetailUseCase.execute(req.params.id);
+    await this.removeCardFromDeckUseCase.execute(req.params.id, req.params.cardId, req.userId!);
+    const detail = await this.getDeckDetailUseCase.execute(req.params.id, req.userId!);
     res.json(serializeDeckDetail(detail));
   };
 }

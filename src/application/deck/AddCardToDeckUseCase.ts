@@ -5,6 +5,7 @@ import { NotFoundError } from "../../shared/errors/AppError";
 
 export interface AddCardToDeckInput {
   deckId: string;
+  userId: string;
   cardId: string;
   quantity?: number;
 }
@@ -17,7 +18,7 @@ export class AddCardToDeckUseCase {
 
   async execute(input: AddCardToDeckInput): Promise<Deck> {
     const deck = await this.deckRepository.findById(input.deckId);
-    if (!deck) {
+    if (!deck || deck.userId !== input.userId) {
       throw new NotFoundError(`No se encontró el mazo ${input.deckId}`);
     }
 

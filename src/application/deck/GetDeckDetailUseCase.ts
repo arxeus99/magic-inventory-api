@@ -36,9 +36,9 @@ export class GetDeckDetailUseCase {
     private readonly deckValidationService: DeckValidationService,
   ) {}
 
-  async execute(deckId: string): Promise<DeckDetail> {
+  async execute(deckId: string, userId: string): Promise<DeckDetail> {
     const deck = await this.deckRepository.findById(deckId);
-    if (!deck) {
+    if (!deck || deck.userId !== userId) {
       throw new NotFoundError(`No se encontró el mazo ${deckId}`);
     }
 
@@ -52,7 +52,7 @@ export class GetDeckDetailUseCase {
     const ownedByOracleId = new Map<string, number>();
     for (const card of cards) {
       if (!ownedByOracleId.has(card.oracleId)) {
-        ownedByOracleId.set(card.oracleId, await this.inventoryRepository.sumQuantityByOracleId(card.oracleId));
+        ownedByOracleId.set(card.oracleId, await this.inventoryRepository.sumQuantityByOracleId(userId, card.oracleId));
       }
     }
 

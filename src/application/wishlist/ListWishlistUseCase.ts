@@ -18,8 +18,8 @@ export class ListWishlistUseCase {
     private readonly priceSnapshotRepository: PriceSnapshotRepository,
   ) {}
 
-  async execute(): Promise<WishlistItemView[]> {
-    const items = await this.wishlistRepository.list();
+  async execute(userId: string): Promise<WishlistItemView[]> {
+    const items = await this.wishlistRepository.list(userId);
     if (items.length === 0) return [];
 
     const cardIds = [...new Set(items.map((i) => i.cardId))];

@@ -27,3 +27,15 @@ export class ExternalServiceError extends AppError {
     super(message, 502, "EXTERNAL_SERVICE_ERROR");
   }
 }
+
+export class ConflictError extends AppError {
+  constructor(message: string, code = "CONFLICT") {
+    super(message, 409, code);
+  }
+}
+
+export class UnauthorizedError extends AppError {
+  constructor(message: string, code = "UNAUTHORIZED") {
+    super(message, 401, code);
+  }
+}

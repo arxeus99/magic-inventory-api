@@ -18,10 +18,10 @@ export class GetCardOwnershipUseCase {
     private readonly wishlistRepository: WishlistRepository,
   ) {}
 
-  async execute(oracleId: string): Promise<CardOwnership> {
+  async execute(userId: string, oracleId: string): Promise<CardOwnership> {
     const [ownedQuantity, wishlistQuantity] = await Promise.all([
-      this.inventoryRepository.sumQuantityByOracleId(oracleId),
-      this.wishlistRepository.sumQuantityByOracleId(oracleId),
+      this.inventoryRepository.sumQuantityByOracleId(userId, oracleId),
+      this.wishlistRepository.sumQuantityByOracleId(userId, oracleId),
     ]);
     return { ownedQuantity, wishlistQuantity };
   }

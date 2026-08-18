@@ -12,6 +12,38 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
+// Una cuenta de usuario. Cada usuario tiene su propio inventario, buscados y mazos —
+// el catálogo de cartas (Card/PriceSnapshot) y los precons son datos compartidos.
+model User {
+  id              String    @id @default(cuid())
+  email           String    @unique
+  username        String    @unique
+  passwordHash    String
+  emailVerifiedAt DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  verificationCodes EmailVerificationCode[]
+  inventoryItems    InventoryItem[]
+  wishlistItems     WishlistItem[]
+  decks             Deck[]
+}
+
+// Código de un solo uso enviado por email para verificar la cuenta al registrarse.
+// Se guarda hasheado (nunca en texto plano) y expira a los 15 minutos.
+model EmailVerificationCode {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  attempts   Int       @default(0)
+  createdAt  DateTime  @default(now())
+
+  @@index([userId])
+}
+
 // Catálogo local de cartas, cacheado/sincronizado desde Scryfall.
 // El id es el mismo UUID que usa Scryfall para esa impresión (printing) exacta.
 model Card {
@@ -77,6 +109,8 @@ enum CardCondition {
 // de la misma carta/foil/condición/idioma.
 model InventoryItem {
   id               String        @id @default(cuid())
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   cardId           String
   card             Card          @relation(fields: [cardId], references: [id])
   quantity         Int           @default(1)
@@ -90,11 +124,14 @@ model InventoryItem {
   updatedAt        DateTime      @updatedAt
 
   @@index([cardId])
+  @@index([userId])
 }
 
 // Cartas que el usuario quiere conseguir pero todavía no tiene en el inventario.
 model WishlistItem {
   id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   cardId    String
   card      Card     @relation(fields: [cardId], references: [id])
   quantity  Int      @default(1)
@@ -104,12 +141,15 @@ model WishlistItem {
   updatedAt DateTime @updatedAt
 
   @@index([cardId])
+  @@index([userId])
 }
 
 // Una baraja. El formato determina qué reglas aplica DeckValidationService
 // (ver apps/api: src/domain/deck/DeckValidationService.ts).
 model Deck {
   id              String     @id @default(cuid())
+  userId          String
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
   name            String
   format          String
   commanderCardId String?
@@ -117,6 +157,8 @@ model Deck {
   cards           DeckCard[]
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
+
+  @@index([userId])
 }
 
 // Una entrada de mazo: una carta concreta (impresión) y cuántas copias.

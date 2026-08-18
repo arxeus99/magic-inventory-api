@@ -36,6 +36,7 @@ export class PreconDeckController {
     const body = parseOrThrow(importSchema, req.body);
     const result = await this.importPreconDeckUseCase.execute({
       preconDeckId: req.params.id,
+      userId: req.userId!,
       deckName: body.deckName,
     });
     res.status(201).json(result);
