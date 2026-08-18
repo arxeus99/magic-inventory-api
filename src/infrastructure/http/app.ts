@@ -3,7 +3,9 @@ import express, { Express } from "express";
 import helmet from "helmet";
 import pinoHttp from "pino-http";
 import { TokenService } from "../../domain/auth/TokenService";
+import { UserRepository } from "../../domain/auth/UserRepository";
 import { AdminController } from "./controllers/AdminController";
+import { AdminUserController } from "./controllers/AdminUserController";
 import { AuthController } from "./controllers/AuthController";
 import { CardController } from "./controllers/CardController";
 import { DeckController } from "./controllers/DeckController";
@@ -13,7 +15,9 @@ import { WishlistController } from "./controllers/WishlistController";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { apiKeyAuth } from "./middleware/apiKeyAuth";
 import { jwtAuth } from "./middleware/jwtAuth";
+import { requireAdmin } from "./middleware/requireAdmin";
 import { adminRoutes } from "./routes/adminRoutes";
+import { adminUserRoutes } from "./routes/adminUserRoutes";
 import { authRoutes } from "./routes/authRoutes";
 import { cardRoutes } from "./routes/cardRoutes";
 import { deckRoutes } from "./routes/deckRoutes";
@@ -29,7 +33,10 @@ export function createApp(
   wishlistController: WishlistController,
   preconDeckController: PreconDeckController,
   adminController: AdminController,
+  adminUserController: AdminUserController,
   tokenService: TokenService,
+  userRepository: UserRepository,
+  adminEmails: Set<string>,
   apiKey: string,
 ): Express {
   const app = express();
@@ -48,6 +55,15 @@ export function createApp(
   app.use("/decks", jwtAuth(tokenService), deckRoutes(deckController));
   app.use("/wishlist", jwtAuth(tokenService), wishlistRoutes(wishlistController));
   app.use("/precon-decks", jwtAuth(tokenService), preconDeckRoutes(preconDeckController));
+
+  // Panel de superadministrador: requiere sesión + estar en ADMIN_EMAILS (no la API key operativa).
+  app.use(
+    "/admin/users",
+    jwtAuth(tokenService),
+    requireAdmin(userRepository, adminEmails),
+    adminUserRoutes(adminUserController),
+  );
+  // Endpoints operativos (cron manual), protegidos por la API key compartida — no son datos de usuario.
   app.use("/admin", apiKeyAuth(apiKey), adminRoutes(adminController));
 
   app.use(notFoundHandler);

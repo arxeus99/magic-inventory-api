@@ -46,6 +46,10 @@ export class User {
     return this.props.emailVerifiedAt !== null;
   }
 
+  get createdAt(): Date | undefined {
+    return this.props.createdAt;
+  }
+
   markEmailVerified(): void {
     this.props.emailVerifiedAt = new Date();
   }

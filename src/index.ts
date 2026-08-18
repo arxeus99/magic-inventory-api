@@ -1,6 +1,7 @@
-import { env } from "./env";
+import { adminEmails, env } from "./env";
 import {
   adminController,
+  adminUserController,
   authController,
   cardController,
   deckController,
@@ -8,6 +9,7 @@ import {
   preconDeckController,
   syncDailyPricesUseCase,
   tokenService,
+  userRepository,
   wishlistController,
 } from "./container";
 import { createApp } from "./infrastructure/http/app";
@@ -21,7 +23,10 @@ const app = createApp(
   wishlistController,
   preconDeckController,
   adminController,
+  adminUserController,
   tokenService,
+  userRepository,
+  adminEmails,
   env.API_KEY,
 );
 

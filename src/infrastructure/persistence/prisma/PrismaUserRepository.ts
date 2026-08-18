@@ -32,6 +32,11 @@ export class PrismaUserRepository implements UserRepository {
     return row ? toDomain(row) : null;
   }
 
+  async listAll(): Promise<User[]> {
+    const rows = await this.prisma.user.findMany({ orderBy: { createdAt: "desc" } });
+    return rows.map(toDomain);
+  }
+
   async save(user: User): Promise<User> {
     const props = user.toProps();
     const data = {
@@ -46,5 +51,9 @@ export class PrismaUserRepository implements UserRepository {
       : await this.prisma.user.create({ data });
 
     return toDomain(row);
+  }
+
+  async delete(id: string): Promise<void> {
+    await this.prisma.user.delete({ where: { id } });
   }
 }

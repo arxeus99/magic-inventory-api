@@ -10,12 +10,23 @@ import { WishlistItem } from "../../domain/wishlist/WishlistItem";
 import { InventoryItemView } from "../../application/inventory/ListInventoryUseCase";
 import { WishlistItemView } from "../../application/wishlist/ListWishlistUseCase";
 
-export function serializeUser(user: User) {
+export function serializeUser(user: User, isAdmin: boolean) {
   return {
     id: user.id,
     email: user.email,
     username: user.username,
     emailVerified: user.isEmailVerified,
+    isAdmin,
+  };
+}
+
+export function serializeAdminUser(user: User) {
+  return {
+    id: user.id,
+    email: user.email,
+    username: user.username,
+    emailVerified: user.isEmailVerified,
+    createdAt: user.createdAt,
   };
 }
 

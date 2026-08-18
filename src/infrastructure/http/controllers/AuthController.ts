@@ -40,6 +40,7 @@ export class AuthController {
     private readonly resendVerificationCodeUseCase: ResendVerificationCodeUseCase,
     private readonly loginUseCase: LoginUseCase,
     private readonly userRepository: UserRepository,
+    private readonly adminEmails: Set<string>,
   ) {}
 
   register = async (req: Request, res: Response): Promise<void> => {
@@ -51,7 +52,7 @@ export class AuthController {
   verifyEmail = async (req: Request, res: Response): Promise<void> => {
     const input = parseOrThrow(verifyEmailSchema, req.body);
     const { token, user } = await this.verifyEmailUseCase.execute(input);
-    res.json({ token, user: serializeUser(user) });
+    res.json({ token, user: serializeUser(user, this.adminEmails.has(user.email)) });
   };
 
   resendCode = async (req: Request, res: Response): Promise<void> => {
@@ -63,7 +64,7 @@ export class AuthController {
   login = async (req: Request, res: Response): Promise<void> => {
     const input = parseOrThrow(loginSchema, req.body);
     const { token, user } = await this.loginUseCase.execute(input);
-    res.json({ token, user: serializeUser(user) });
+    res.json({ token, user: serializeUser(user, this.adminEmails.has(user.email)) });
   };
 
   me = async (req: Request, res: Response): Promise<void> => {
@@ -71,6 +72,6 @@ export class AuthController {
     if (!user) {
       throw new NotFoundError("No se encontró el usuario");
     }
-    res.json({ user: serializeUser(user) });
+    res.json({ user: serializeUser(user, this.adminEmails.has(user.email)) });
   };
 }

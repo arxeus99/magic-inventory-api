@@ -1,4 +1,4 @@
-import { env } from "./env";
+import { adminEmails, env } from "./env";
 import { prisma } from "./infrastructure/persistence/prisma/client";
 import { PrismaCardRepository } from "./infrastructure/persistence/prisma/PrismaCardRepository";
 import { PrismaDeckRepository } from "./infrastructure/persistence/prisma/PrismaDeckRepository";
@@ -16,6 +16,8 @@ import { JwtTokenService } from "./infrastructure/security/JwtTokenService";
 
 import { DeckValidationService } from "./domain/deck/DeckValidationService";
 
+import { DeleteUserUseCase } from "./application/auth/DeleteUserUseCase";
+import { ListUsersUseCase } from "./application/auth/ListUsersUseCase";
 import { LoginUseCase } from "./application/auth/LoginUseCase";
 import { RegisterUserUseCase } from "./application/auth/RegisterUserUseCase";
 import { ResendVerificationCodeUseCase } from "./application/auth/ResendVerificationCodeUseCase";
@@ -60,6 +62,7 @@ import { SearchPreconDecksUseCase } from "./application/precon/SearchPreconDecks
 import { SyncDailyPricesUseCase } from "./application/pricing/SyncDailyPricesUseCase";
 
 import { AdminController } from "./infrastructure/http/controllers/AdminController";
+import { AdminUserController } from "./infrastructure/http/controllers/AdminUserController";
 import { AuthController } from "./infrastructure/http/controllers/AuthController";
 import { CardController } from "./infrastructure/http/controllers/CardController";
 import { DeckController } from "./infrastructure/http/controllers/DeckController";
@@ -75,7 +78,7 @@ const priceSnapshotRepository = new PrismaPriceSnapshotRepository(prisma);
 const deckRepository = new PrismaDeckRepository(prisma);
 const wishlistRepository = new PrismaWishlistRepository(prisma);
 const preconDeckRepository = new PrismaPreconDeckRepository(prisma);
-const userRepository = new PrismaUserRepository(prisma);
+export const userRepository = new PrismaUserRepository(prisma);
 const emailVerificationCodeRepository = new PrismaEmailVerificationCodeRepository(prisma);
 const scryfallClient = new ScryfallClient(env.SCRYFALL_BASE_URL);
 const mtgJsonClient = new MtgJsonClient();
@@ -100,6 +103,8 @@ const resendVerificationCodeUseCase = new ResendVerificationCodeUseCase(
   verificationCodeService,
 );
 const loginUseCase = new LoginUseCase(userRepository, passwordHasher, tokenService);
+const listUsersUseCase = new ListUsersUseCase(userRepository);
+const deleteUserUseCase = new DeleteUserUseCase(userRepository);
 
 const catalogService = new CardCatalogService(cardRepository, priceSnapshotRepository, scryfallClient);
 
@@ -164,7 +169,10 @@ export const authController = new AuthController(
   resendVerificationCodeUseCase,
   loginUseCase,
   userRepository,
+  adminEmails,
 );
+
+export const adminUserController = new AdminUserController(listUsersUseCase, deleteUserUseCase);
 
 export const cardController = new CardController(
   identifyCardUseCase,
