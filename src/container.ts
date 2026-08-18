@@ -22,6 +22,7 @@ import { SearchCardsUseCase } from "./application/catalog/SearchCardsUseCase";
 import { AddInventoryItemUseCase } from "./application/inventory/AddInventoryItemUseCase";
 import { GetInventoryValueUseCase } from "./application/inventory/GetInventoryValueUseCase";
 import { ListInventoryUseCase } from "./application/inventory/ListInventoryUseCase";
+import { ListInventorySetsUseCase } from "./application/inventory/ListInventorySetsUseCase";
 import { RemoveInventoryItemUseCase } from "./application/inventory/RemoveInventoryItemUseCase";
 import { UpdateInventoryItemUseCase } from "./application/inventory/UpdateInventoryItemUseCase";
 
@@ -81,6 +82,7 @@ const listInventoryUseCase = new ListInventoryUseCase(inventoryRepository, cardR
 const updateInventoryItemUseCase = new UpdateInventoryItemUseCase(inventoryRepository, catalogService);
 const removeInventoryItemUseCase = new RemoveInventoryItemUseCase(inventoryRepository);
 const getInventoryValueUseCase = new GetInventoryValueUseCase(inventoryRepository, priceSnapshotRepository);
+const listInventorySetsUseCase = new ListInventorySetsUseCase(inventoryRepository);
 
 const createDeckUseCase = new CreateDeckUseCase(deckRepository);
 const listDecksUseCase = new ListDecksUseCase(deckRepository);
@@ -138,6 +140,7 @@ export const inventoryController = new InventoryController(
   updateInventoryItemUseCase,
   removeInventoryItemUseCase,
   getInventoryValueUseCase,
+  listInventorySetsUseCase,
 );
 
 export const deckController = new DeckController(

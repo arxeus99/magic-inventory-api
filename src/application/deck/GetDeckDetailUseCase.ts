@@ -24,6 +24,7 @@ export interface DeckDetail {
   entries: DeckCardView[];
   validation: DeckValidationResult;
   totalValueUsd: number | null;
+  totalValueEur: number | null;
 }
 
 export class GetDeckDetailUseCase {
@@ -71,12 +72,18 @@ export class GetDeckDetailUseCase {
 
     const validation = this.deckValidationService.validate(deck, cardsById);
 
-    let total = Money.zero("USD");
-    let hasAnyPrice = false;
+    let totalUsd = Money.zero("USD");
+    let totalEur = Money.zero("EUR");
+    let hasAnyUsdPrice = false;
+    let hasAnyEurPrice = false;
     for (const view of [...entries, ...(commander ? [commander] : [])]) {
       if (view.latestPrice?.usd) {
-        total = total.add(view.latestPrice.usd.multiply(view.quantity));
-        hasAnyPrice = true;
+        totalUsd = totalUsd.add(view.latestPrice.usd.multiply(view.quantity));
+        hasAnyUsdPrice = true;
+      }
+      if (view.latestPrice?.eur) {
+        totalEur = totalEur.add(view.latestPrice.eur.multiply(view.quantity));
+        hasAnyEurPrice = true;
       }
     }
 
@@ -85,7 +92,8 @@ export class GetDeckDetailUseCase {
       commander,
       entries,
       validation,
-      totalValueUsd: hasAnyPrice ? total.amount : null,
+      totalValueUsd: hasAnyUsdPrice ? totalUsd.amount : null,
+      totalValueEur: hasAnyEurPrice ? totalEur.amount : null,
     };
   }
 }

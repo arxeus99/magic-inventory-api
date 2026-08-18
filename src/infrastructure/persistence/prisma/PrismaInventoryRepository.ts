@@ -1,8 +1,21 @@
 import { InventoryItem as PrismaItemRow, Prisma, PrismaClient } from "@prisma/client";
 import { CardCondition, isCardCondition } from "../../../domain/inventory/CardCondition";
 import { InventoryItem } from "../../../domain/inventory/InventoryItem";
-import { InventoryListFilter, InventoryRepository } from "../../../domain/inventory/InventoryRepository";
+import {
+  InventoryListFilter,
+  InventoryRepository,
+  InventorySetSummary,
+} from "../../../domain/inventory/InventoryRepository";
 import { Money } from "../../../domain/pricing/Money";
+
+function buildWhere(filter: InventoryListFilter): Prisma.InventoryItemWhereInput {
+  const cardWhere: Prisma.CardWhereInput = {};
+  if (filter.name) cardWhere.name = { contains: filter.name, mode: "insensitive" };
+  if (filter.rarity) cardWhere.rarity = filter.rarity;
+  if (filter.setCode) cardWhere.setCode = filter.setCode.toLowerCase();
+  if (filter.colors?.length) cardWhere.colors = { hasSome: filter.colors };
+  return Object.keys(cardWhere).length ? { card: cardWhere } : {};
+}
 
 function toDomain(row: PrismaItemRow): InventoryItem {
   if (!isCardCondition(row.condition)) {
@@ -44,11 +57,7 @@ export class PrismaInventoryRepository implements InventoryRepository {
   }
 
   async list(filter: InventoryListFilter): Promise<InventoryItem[]> {
-    const cardWhere: Prisma.CardWhereInput = {};
-    if (filter.rarity) cardWhere.rarity = filter.rarity;
-    if (filter.setCode) cardWhere.setCode = filter.setCode.toLowerCase();
-    if (filter.colors?.length) cardWhere.colors = { hasSome: filter.colors };
-    const where: Prisma.InventoryItemWhereInput = Object.keys(cardWhere).length ? { card: cardWhere } : {};
+    const where = buildWhere(filter);
 
     const sortBy = filter.sortBy ?? "createdAt";
     const sortDir = filter.sortDir ?? "asc";
@@ -78,6 +87,21 @@ export class PrismaInventoryRepository implements InventoryRepository {
 
     const rows = await this.prisma.inventoryItem.findMany({ where, orderBy, take: limit, skip: offset });
     return rows.map(toDomain);
+  }
+
+  async count(filter: InventoryListFilter): Promise<number> {
+    const where = buildWhere(filter);
+    return this.prisma.inventoryItem.count({ where });
+  }
+
+  async listDistinctSets(): Promise<InventorySetSummary[]> {
+    const cards = await this.prisma.card.findMany({
+      where: { inventoryItems: { some: {} } },
+      select: { setCode: true, setName: true },
+      distinct: ["setCode"],
+      orderBy: { setName: "asc" },
+    });
+    return cards;
   }
 
   async sumQuantityByOracleId(oracleId: string): Promise<number> {

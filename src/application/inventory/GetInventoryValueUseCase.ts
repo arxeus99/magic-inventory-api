@@ -4,6 +4,7 @@ import { PriceSnapshotRepository } from "../../domain/pricing/PriceSnapshotRepos
 
 export interface InventoryValueResult {
   totalUsd: number;
+  totalEur: number;
   itemsCounted: number;
   itemsMissingPrice: number;
 }
@@ -20,19 +21,22 @@ export class GetInventoryValueUseCase {
     const cardIds = [...new Set(items.map((i) => i.cardId))];
     const prices = await this.priceSnapshotRepository.findLatestByCardIds(cardIds);
 
-    let total = Money.zero("USD");
+    let totalUsd = Money.zero("USD");
+    let totalEur = Money.zero("EUR");
     let itemsMissingPrice = 0;
 
     for (const item of items) {
       const snapshot = prices.get(item.cardId);
-      const unitPrice = item.foil ? snapshot?.usdFoil : snapshot?.usd;
-      if (!unitPrice) {
+      const unitPriceUsd = item.foil ? snapshot?.usdFoil : snapshot?.usd;
+      const unitPriceEur = item.foil ? snapshot?.eurFoil : snapshot?.eur;
+      if (!unitPriceUsd && !unitPriceEur) {
         itemsMissingPrice += 1;
         continue;
       }
-      total = total.add(item.estimatedValue(unitPrice));
+      if (unitPriceUsd) totalUsd = totalUsd.add(item.estimatedValue(unitPriceUsd));
+      if (unitPriceEur) totalEur = totalEur.add(item.estimatedValue(unitPriceEur));
     }
 
-    return { totalUsd: total.amount, itemsCounted: items.length, itemsMissingPrice };
+    return { totalUsd: totalUsd.amount, totalEur: totalEur.amount, itemsCounted: items.length, itemsMissingPrice };
   }
 }

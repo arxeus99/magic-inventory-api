@@ -3,6 +3,7 @@ import { z } from "zod";
 import { AddInventoryItemUseCase } from "../../../application/inventory/AddInventoryItemUseCase";
 import { GetInventoryValueUseCase } from "../../../application/inventory/GetInventoryValueUseCase";
 import { ListInventoryUseCase } from "../../../application/inventory/ListInventoryUseCase";
+import { ListInventorySetsUseCase } from "../../../application/inventory/ListInventorySetsUseCase";
 import { RemoveInventoryItemUseCase } from "../../../application/inventory/RemoveInventoryItemUseCase";
 import { UpdateInventoryItemUseCase } from "../../../application/inventory/UpdateInventoryItemUseCase";
 import { CARD_CONDITIONS } from "../../../domain/inventory/CardCondition";
@@ -29,6 +30,7 @@ const updateSchema = z.object({
 });
 
 const listQuerySchema = z.object({
+  name: z.string().optional(),
   colors: z.string().optional(),
   rarity: z.string().optional(),
   setCode: z.string().optional(),
@@ -45,6 +47,7 @@ export class InventoryController {
     private readonly updateInventoryItemUseCase: UpdateInventoryItemUseCase,
     private readonly removeInventoryItemUseCase: RemoveInventoryItemUseCase,
     private readonly getInventoryValueUseCase: GetInventoryValueUseCase,
+    private readonly listInventorySetsUseCase: ListInventorySetsUseCase,
   ) {}
 
   add = async (req: Request, res: Response): Promise<void> => {
@@ -60,7 +63,8 @@ export class InventoryController {
       .map((c) => c.trim().toUpperCase())
       .filter(isManaColor);
 
-    const views = await this.listInventoryUseCase.execute({
+    const { items, total } = await this.listInventoryUseCase.execute({
+      name: query.name,
       colors,
       rarity: query.rarity,
       setCode: query.setCode,
@@ -70,7 +74,12 @@ export class InventoryController {
       offset: query.offset,
     });
 
-    res.json({ items: views.map(serializeInventoryItemView) });
+    res.json({ items: items.map(serializeInventoryItemView), total });
+  };
+
+  sets = async (_req: Request, res: Response): Promise<void> => {
+    const sets = await this.listInventorySetsUseCase.execute();
+    res.json({ sets });
   };
 
   update = async (req: Request, res: Response): Promise<void> => {

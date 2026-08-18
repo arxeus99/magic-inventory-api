@@ -119,6 +119,7 @@ export function serializeDeckDetail(detail: DeckDetail) {
     entries: detail.entries.map(serializeDeckCardView),
     validation: detail.validation,
     totalValueUsd: detail.totalValueUsd,
+    totalValueEur: detail.totalValueEur,
   };
 }
 

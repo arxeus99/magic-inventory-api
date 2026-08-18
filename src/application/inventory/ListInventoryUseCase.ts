@@ -11,6 +11,11 @@ export interface InventoryItemView {
   latestPrice: PriceSnapshot | null;
 }
 
+export interface InventoryListResult {
+  items: InventoryItemView[];
+  total: number;
+}
+
 /** Lista el inventario y lo enriquece con los datos de la carta y su último precio conocido. */
 export class ListInventoryUseCase {
   constructor(
@@ -19,19 +24,24 @@ export class ListInventoryUseCase {
     private readonly priceSnapshotRepository: PriceSnapshotRepository,
   ) {}
 
-  async execute(filter: InventoryListFilter): Promise<InventoryItemView[]> {
-    const items = await this.inventoryRepository.list(filter);
-    if (items.length === 0) return [];
+  async execute(filter: InventoryListFilter): Promise<InventoryListResult> {
+    const [items, total] = await Promise.all([
+      this.inventoryRepository.list(filter),
+      this.inventoryRepository.count(filter),
+    ]);
+    if (items.length === 0) return { items: [], total };
 
     const cardIds = [...new Set(items.map((i) => i.cardId))];
     const cards = await Promise.all(cardIds.map((id) => this.cardRepository.findById(id)));
     const cardsById = new Map(cardIds.map((id, idx) => [id, cards[idx]]));
     const pricesByCardId = await this.priceSnapshotRepository.findLatestByCardIds(cardIds);
 
-    return items.map((item) => ({
+    const views = items.map((item) => ({
       item,
       card: cardsById.get(item.cardId) ?? null,
       latestPrice: pricesByCardId.get(item.cardId) ?? null,
     }));
+
+    return { items: views, total };
   }
 }
