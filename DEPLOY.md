@@ -34,8 +34,9 @@ Esto lo hacemos juntos cuando confirmes nombre y visibilidad del repo (ver el ch
    se crean solas la primera vez.
 5. Cuando termine, Render te dará una URL pública tipo
    `https://magic-inventory-api.onrender.com` con HTTPS incluido. Guárdala.
-6. La API key para llamar a la API es la que Render generó automáticamente para
-   la variable `API_KEY` (Render → tu servicio → Environment → ahí puedes verla).
+6. `API_KEY` (que Render genera solo) ya no hace falta para el tráfico normal de
+   la app — cada usuario se autentica con su propia sesión (ver paso 5). Solo
+   protege el endpoint operativo `/admin/sync-prices`.
 
 ## 4. Conectar la web al API deployado
 
@@ -43,25 +44,35 @@ En `magic-inventory-web/.env`, cambia:
 
 ```
 VITE_API_BASE_URL="https://magic-inventory-api.onrender.com"
-VITE_API_KEY="<la API_KEY que generó Render>"
 ```
 
 La web sigue corriendo en tu máquina (`npm run dev`), pero ahora habla con la
 base de datos y API reales en la nube en vez de tu Postgres local.
 
-## 5. Email de verificación con Resend (gratis, 100 emails/día)
+## 5. Iniciar sesión con Google (gratis, sin dominio ni tarjeta)
 
-1. Ve a [resend.com](https://resend.com) y crea una cuenta gratis.
-2. Dashboard → "API Keys" → crea una y cópiala.
-3. En Render, en la variable `RESEND_API_KEY` (marcada `sync: false`), pega esa key.
+La app se autentica exclusivamente con "Iniciar sesión con Google" — Google ya
+verifica la propiedad del email, así que no hace falta gestionar contraseñas ni
+enviar códigos por correo (y por tanto no hay límite de destinatarios que
+preocuparse, a diferencia de un envío de email propio en modo de pruebas).
 
-**Importante — límite del modo de pruebas de Resend:** hasta que no verifiques un
-dominio propio en Resend (Dashboard → Domains), solo podrás enviar emails desde
-`onboarding@resend.dev` y únicamente **a la dirección de email con la que creaste
-la cuenta de Resend**. Si alguien se registra en la app con otro email, el envío
-del código fallará. Para abrir el registro a cualquier persona hace falta
-verificar un dominio propio en Resend y cambiar `EMAIL_FROM` a una dirección de
-ese dominio.
+1. Ve a [console.cloud.google.com](https://console.cloud.google.com) y crea un
+   proyecto (o usa uno existente).
+2. "APIs y servicios" → "Pantalla de consentimiento OAuth" → tipo "Externo" →
+   rellena nombre de la app y tu email → guardar. Con el modo "Testing" alcanza
+   para uso personal; "Publicar" la app permite que cualquiera entre sin que la
+   añadas a mano como tester.
+3. "APIs y servicios" → "Credenciales" → "Crear credenciales" → "ID de cliente de
+   OAuth" → tipo "Aplicación web".
+4. En "Orígenes de JavaScript autorizados" añade la URL de la web local
+   (`http://localhost:5173`) y la de producción (`https://magic-inventory-web.vercel.app`).
+5. Crea las credenciales y copia el Client ID (termina en `.apps.googleusercontent.com`).
+6. Pega ese mismo Client ID en **ambos** repos:
+   - API (Render): variable `GOOGLE_CLIENT_ID` (marcada `sync: false`).
+   - Web (Vercel): variable `VITE_GOOGLE_CLIENT_ID`.
+
+No hace falta un "Client Secret" — el flujo usado (Google Identity Services, ID
+token verificado en el backend) no lo requiere.
 
 ## Nota sobre el "sleep" de Render
 

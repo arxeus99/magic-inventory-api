@@ -7,8 +7,7 @@ const envSchema = z.object({
   API_KEY: z.string().min(1),
   SCRYFALL_BASE_URL: z.string().url().default("https://api.scryfall.com"),
   JWT_SECRET: z.string().min(16),
-  RESEND_API_KEY: z.string().min(1),
-  EMAIL_FROM: z.string().min(1).default("Magic Inventory <onboarding@resend.dev>"),
+  GOOGLE_CLIENT_ID: z.string().min(1),
   ADMIN_EMAILS: z.string().optional().default(""),
 });
 

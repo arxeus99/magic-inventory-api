@@ -12,36 +12,22 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-// Una cuenta de usuario. Cada usuario tiene su propio inventario, buscados y mazos —
-// el catálogo de cartas (Card/PriceSnapshot) y los precons son datos compartidos.
+// Una cuenta de usuario, autenticada exclusivamente con "Iniciar sesión con Google"
+// (Google ya verifica la propiedad del email, así que no hace falta contraseña ni
+// código de verificación propios). Cada usuario tiene su propio inventario, buscados
+// y mazos — el catálogo de cartas (Card/PriceSnapshot) y los precons son compartidos.
 model User {
   id              String    @id @default(cuid())
   email           String    @unique
   username        String    @unique
-  passwordHash    String
+  googleId        String?   @unique
   emailVerifiedAt DateTime?
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
 
-  verificationCodes EmailVerificationCode[]
-  inventoryItems    InventoryItem[]
-  wishlistItems     WishlistItem[]
-  decks             Deck[]
-}
-
-// Código de un solo uso enviado por email para verificar la cuenta al registrarse.
-// Se guarda hasheado (nunca en texto plano) y expira a los 15 minutos.
-model EmailVerificationCode {
-  id         String    @id @default(cuid())
-  userId     String
-  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  codeHash   String
-  expiresAt  DateTime
-  consumedAt DateTime?
-  attempts   Int       @default(0)
-  createdAt  DateTime  @default(now())
-
-  @@index([userId])
+  inventoryItems InventoryItem[]
+  wishlistItems  WishlistItem[]
+  decks          Deck[]
 }
 
 // Catálogo local de cartas, cacheado/sincronizado desde Scryfall.

@@ -7,7 +7,7 @@ function toDomain(row: PrismaUserRow): User {
     id: row.id,
     email: row.email,
     username: row.username,
-    passwordHash: row.passwordHash,
+    googleId: row.googleId,
     emailVerifiedAt: row.emailVerifiedAt,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -32,6 +32,11 @@ export class PrismaUserRepository implements UserRepository {
     return row ? toDomain(row) : null;
   }
 
+  async findByGoogleId(googleId: string): Promise<User | null> {
+    const row = await this.prisma.user.findUnique({ where: { googleId } });
+    return row ? toDomain(row) : null;
+  }
+
   async listAll(): Promise<User[]> {
     const rows = await this.prisma.user.findMany({ orderBy: { createdAt: "desc" } });
     return rows.map(toDomain);
@@ -42,7 +47,7 @@ export class PrismaUserRepository implements UserRepository {
     const data = {
       email: props.email,
       username: props.username,
-      passwordHash: props.passwordHash,
+      googleId: props.googleId,
       emailVerifiedAt: props.emailVerifiedAt,
     };
 

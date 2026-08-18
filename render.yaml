@@ -16,10 +16,8 @@ services:
         generateValue: true # Render genera un valor random y seguro
       - key: JWT_SECRET
         generateValue: true # Render genera un valor random y seguro
-      - key: RESEND_API_KEY
-        sync: false # pegar la API key de resend.com (dashboard -> API Keys)
-      - key: EMAIL_FROM
-        value: "Magic Inventory <onboarding@resend.dev>" # cambiar si se verifica un dominio propio en Resend
+      - key: GOOGLE_CLIENT_ID
+        sync: false # Client ID de Google Cloud Console (OAuth) — el mismo que usa la web
       - key: ADMIN_EMAILS
         sync: false # emails con acceso al panel /admin, separados por comas
       - key: SCRYFALL_BASE_URL

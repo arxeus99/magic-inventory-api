@@ -7,10 +7,7 @@ import { jwtAuth } from "../middleware/jwtAuth";
 export function authRoutes(controller: AuthController, tokenService: TokenService): Router {
   const router = Router();
 
-  router.post("/register", asyncHandler(controller.register));
-  router.post("/verify-email", asyncHandler(controller.verifyEmail));
-  router.post("/resend-code", asyncHandler(controller.resendCode));
-  router.post("/login", asyncHandler(controller.login));
+  router.post("/google", asyncHandler(controller.google));
   router.get("/me", jwtAuth(tokenService), asyncHandler(controller.me));
 
   return router;

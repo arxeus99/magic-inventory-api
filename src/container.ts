@@ -2,27 +2,21 @@ import { adminEmails, env } from "./env";
 import { prisma } from "./infrastructure/persistence/prisma/client";
 import { PrismaCardRepository } from "./infrastructure/persistence/prisma/PrismaCardRepository";
 import { PrismaDeckRepository } from "./infrastructure/persistence/prisma/PrismaDeckRepository";
-import { PrismaEmailVerificationCodeRepository } from "./infrastructure/persistence/prisma/PrismaEmailVerificationCodeRepository";
 import { PrismaInventoryRepository } from "./infrastructure/persistence/prisma/PrismaInventoryRepository";
 import { PrismaPreconDeckRepository } from "./infrastructure/persistence/prisma/PrismaPreconDeckRepository";
 import { PrismaPriceSnapshotRepository } from "./infrastructure/persistence/prisma/PrismaPriceSnapshotRepository";
 import { PrismaUserRepository } from "./infrastructure/persistence/prisma/PrismaUserRepository";
 import { PrismaWishlistRepository } from "./infrastructure/persistence/prisma/PrismaWishlistRepository";
 import { MtgJsonClient } from "./infrastructure/external/mtgjson/MtgJsonClient";
-import { ResendEmailSender } from "./infrastructure/external/resend/ResendEmailSender";
 import { ScryfallClient } from "./infrastructure/external/scryfall/ScryfallClient";
-import { BcryptPasswordHasher } from "./infrastructure/security/BcryptPasswordHasher";
+import { GoogleAuthLibraryVerifier } from "./infrastructure/security/GoogleAuthLibraryVerifier";
 import { JwtTokenService } from "./infrastructure/security/JwtTokenService";
 
 import { DeckValidationService } from "./domain/deck/DeckValidationService";
 
 import { DeleteUserUseCase } from "./application/auth/DeleteUserUseCase";
 import { ListUsersUseCase } from "./application/auth/ListUsersUseCase";
-import { LoginUseCase } from "./application/auth/LoginUseCase";
-import { RegisterUserUseCase } from "./application/auth/RegisterUserUseCase";
-import { ResendVerificationCodeUseCase } from "./application/auth/ResendVerificationCodeUseCase";
-import { VerificationCodeService } from "./application/auth/VerificationCodeService";
-import { VerifyEmailUseCase } from "./application/auth/VerifyEmailUseCase";
+import { LoginWithGoogleUseCase } from "./application/auth/LoginWithGoogleUseCase";
 
 import { CardCatalogService } from "./application/catalog/CardCatalogService";
 import { GetCardDetailUseCase } from "./application/catalog/GetCardDetailUseCase";
@@ -79,30 +73,15 @@ const deckRepository = new PrismaDeckRepository(prisma);
 const wishlistRepository = new PrismaWishlistRepository(prisma);
 const preconDeckRepository = new PrismaPreconDeckRepository(prisma);
 export const userRepository = new PrismaUserRepository(prisma);
-const emailVerificationCodeRepository = new PrismaEmailVerificationCodeRepository(prisma);
 const scryfallClient = new ScryfallClient(env.SCRYFALL_BASE_URL);
 const mtgJsonClient = new MtgJsonClient();
 
-const passwordHasher = new BcryptPasswordHasher();
 export const tokenService = new JwtTokenService(env.JWT_SECRET);
-const emailSender = new ResendEmailSender(env.RESEND_API_KEY, env.EMAIL_FROM);
-const verificationCodeService = new VerificationCodeService(emailVerificationCodeRepository, passwordHasher, emailSender);
+const googleVerifier = new GoogleAuthLibraryVerifier(env.GOOGLE_CLIENT_ID);
 
 const deckValidationService = new DeckValidationService();
 
-const registerUserUseCase = new RegisterUserUseCase(userRepository, passwordHasher, verificationCodeService);
-const verifyEmailUseCase = new VerifyEmailUseCase(
-  userRepository,
-  emailVerificationCodeRepository,
-  passwordHasher,
-  tokenService,
-);
-const resendVerificationCodeUseCase = new ResendVerificationCodeUseCase(
-  userRepository,
-  emailVerificationCodeRepository,
-  verificationCodeService,
-);
-const loginUseCase = new LoginUseCase(userRepository, passwordHasher, tokenService);
+const loginWithGoogleUseCase = new LoginWithGoogleUseCase(userRepository, googleVerifier, tokenService);
 const listUsersUseCase = new ListUsersUseCase(userRepository);
 const deleteUserUseCase = new DeleteUserUseCase(userRepository);
 
@@ -163,14 +142,7 @@ export const syncDailyPricesUseCase = new SyncDailyPricesUseCase(
   scryfallClient,
 );
 
-export const authController = new AuthController(
-  registerUserUseCase,
-  verifyEmailUseCase,
-  resendVerificationCodeUseCase,
-  loginUseCase,
-  userRepository,
-  adminEmails,
-);
+export const authController = new AuthController(loginWithGoogleUseCase, userRepository, adminEmails);
 
 export const adminUserController = new AdminUserController(listUsersUseCase, deleteUserUseCase);
 

@@ -2,13 +2,16 @@ export interface UserProps {
   id?: string;
   email: string;
   username: string;
-  passwordHash: string;
+  googleId: string | null;
   emailVerifiedAt: Date | null;
   createdAt?: Date;
   updatedAt?: Date;
 }
 
-/** Entidad: una cuenta de usuario. Dueña de su propio inventario, buscados y mazos. */
+/**
+ * Entidad: una cuenta de usuario, autenticada exclusivamente vía Google. Dueña de
+ * su propio inventario, buscados y mazos.
+ */
 export class User {
   private constructor(private props: UserProps) {}
 
@@ -34,8 +37,8 @@ export class User {
     return this.props.username;
   }
 
-  get passwordHash(): string {
-    return this.props.passwordHash;
+  get googleId(): string | null {
+    return this.props.googleId;
   }
 
   get emailVerifiedAt(): Date | null {
@@ -54,8 +57,9 @@ export class User {
     this.props.emailVerifiedAt = new Date();
   }
 
-  changePasswordHash(passwordHash: string): void {
-    this.props.passwordHash = passwordHash;
+  /** Vincula esta cuenta (creada antes con Google, o legacy) a un ID de cuenta de Google. */
+  linkGoogleId(googleId: string): void {
+    this.props.googleId = googleId;
   }
 
   toProps(): UserProps {
