@@ -1,34 +1,60 @@
 import { env } from "./env";
 import { prisma } from "./infrastructure/persistence/prisma/client";
 import { PrismaCardRepository } from "./infrastructure/persistence/prisma/PrismaCardRepository";
+import { PrismaDeckRepository } from "./infrastructure/persistence/prisma/PrismaDeckRepository";
 import { PrismaInventoryRepository } from "./infrastructure/persistence/prisma/PrismaInventoryRepository";
 import { PrismaPriceSnapshotRepository } from "./infrastructure/persistence/prisma/PrismaPriceSnapshotRepository";
+import { PrismaWishlistRepository } from "./infrastructure/persistence/prisma/PrismaWishlistRepository";
 import { ScryfallClient } from "./infrastructure/external/scryfall/ScryfallClient";
 
+import { DeckValidationService } from "./domain/deck/DeckValidationService";
+
 import { CardCatalogService } from "./application/catalog/CardCatalogService";
-import { IdentifyCardUseCase } from "./application/catalog/IdentifyCardUseCase";
-import { SearchCardsUseCase } from "./application/catalog/SearchCardsUseCase";
 import { GetCardDetailUseCase } from "./application/catalog/GetCardDetailUseCase";
+import { GetCardOwnershipUseCase } from "./application/catalog/GetCardOwnershipUseCase";
 import { GetPriceHistoryUseCase } from "./application/catalog/GetPriceHistoryUseCase";
+import { IdentifyCardUseCase } from "./application/catalog/IdentifyCardUseCase";
 import { ListCardPrintingsUseCase } from "./application/catalog/ListCardPrintingsUseCase";
+import { SearchCardsUseCase } from "./application/catalog/SearchCardsUseCase";
 
 import { AddInventoryItemUseCase } from "./application/inventory/AddInventoryItemUseCase";
-import { ListInventoryUseCase } from "./application/inventory/ListInventoryUseCase";
-import { UpdateInventoryItemUseCase } from "./application/inventory/UpdateInventoryItemUseCase";
-import { RemoveInventoryItemUseCase } from "./application/inventory/RemoveInventoryItemUseCase";
 import { GetInventoryValueUseCase } from "./application/inventory/GetInventoryValueUseCase";
+import { ListInventoryUseCase } from "./application/inventory/ListInventoryUseCase";
+import { RemoveInventoryItemUseCase } from "./application/inventory/RemoveInventoryItemUseCase";
+import { UpdateInventoryItemUseCase } from "./application/inventory/UpdateInventoryItemUseCase";
+
+import { AddCardToDeckUseCase } from "./application/deck/AddCardToDeckUseCase";
+import { CreateDeckUseCase } from "./application/deck/CreateDeckUseCase";
+import { DeleteDeckUseCase } from "./application/deck/DeleteDeckUseCase";
+import { GetDeckDetailUseCase } from "./application/deck/GetDeckDetailUseCase";
+import { ListDecksUseCase } from "./application/deck/ListDecksUseCase";
+import { RemoveCardFromDeckUseCase } from "./application/deck/RemoveCardFromDeckUseCase";
+import { SetDeckCardQuantityUseCase } from "./application/deck/SetDeckCardQuantityUseCase";
+import { UpdateDeckUseCase } from "./application/deck/UpdateDeckUseCase";
+
+import { AddWishlistItemUseCase } from "./application/wishlist/AddWishlistItemUseCase";
+import { ListWishlistUseCase } from "./application/wishlist/ListWishlistUseCase";
+import { MoveWishlistItemToInventoryUseCase } from "./application/wishlist/MoveWishlistItemToInventoryUseCase";
+import { RemoveWishlistItemUseCase } from "./application/wishlist/RemoveWishlistItemUseCase";
+import { UpdateWishlistItemUseCase } from "./application/wishlist/UpdateWishlistItemUseCase";
 
 import { SyncDailyPricesUseCase } from "./application/pricing/SyncDailyPricesUseCase";
 
 import { CardController } from "./infrastructure/http/controllers/CardController";
+import { DeckController } from "./infrastructure/http/controllers/DeckController";
 import { InventoryController } from "./infrastructure/http/controllers/InventoryController";
+import { WishlistController } from "./infrastructure/http/controllers/WishlistController";
 
 // Composition root: wiring manual de dependencias (sin framework de DI, el proyecto es
 // lo bastante chico para que esto se mantenga legible).
 const cardRepository = new PrismaCardRepository(prisma);
 const inventoryRepository = new PrismaInventoryRepository(prisma);
 const priceSnapshotRepository = new PrismaPriceSnapshotRepository(prisma);
+const deckRepository = new PrismaDeckRepository(prisma);
+const wishlistRepository = new PrismaWishlistRepository(prisma);
 const scryfallClient = new ScryfallClient(env.SCRYFALL_BASE_URL);
+
+const deckValidationService = new DeckValidationService();
 
 const catalogService = new CardCatalogService(cardRepository, priceSnapshotRepository, scryfallClient);
 
@@ -37,12 +63,37 @@ const searchCardsUseCase = new SearchCardsUseCase(cardRepository, priceSnapshotR
 const getCardDetailUseCase = new GetCardDetailUseCase(catalogService, priceSnapshotRepository);
 const getPriceHistoryUseCase = new GetPriceHistoryUseCase(priceSnapshotRepository);
 const listCardPrintingsUseCase = new ListCardPrintingsUseCase(cardRepository, priceSnapshotRepository, scryfallClient);
+const getCardOwnershipUseCase = new GetCardOwnershipUseCase(inventoryRepository, wishlistRepository);
 
 const addInventoryItemUseCase = new AddInventoryItemUseCase(inventoryRepository, catalogService);
 const listInventoryUseCase = new ListInventoryUseCase(inventoryRepository, cardRepository, priceSnapshotRepository);
 const updateInventoryItemUseCase = new UpdateInventoryItemUseCase(inventoryRepository, catalogService);
 const removeInventoryItemUseCase = new RemoveInventoryItemUseCase(inventoryRepository);
 const getInventoryValueUseCase = new GetInventoryValueUseCase(inventoryRepository, priceSnapshotRepository);
+
+const createDeckUseCase = new CreateDeckUseCase(deckRepository);
+const listDecksUseCase = new ListDecksUseCase(deckRepository);
+const getDeckDetailUseCase = new GetDeckDetailUseCase(
+  deckRepository,
+  cardRepository,
+  priceSnapshotRepository,
+  inventoryRepository,
+  deckValidationService,
+);
+const updateDeckUseCase = new UpdateDeckUseCase(deckRepository, catalogService);
+const deleteDeckUseCase = new DeleteDeckUseCase(deckRepository);
+const addCardToDeckUseCase = new AddCardToDeckUseCase(deckRepository, catalogService);
+const setDeckCardQuantityUseCase = new SetDeckCardQuantityUseCase(deckRepository);
+const removeCardFromDeckUseCase = new RemoveCardFromDeckUseCase(deckRepository);
+
+const addWishlistItemUseCase = new AddWishlistItemUseCase(wishlistRepository, catalogService);
+const listWishlistUseCase = new ListWishlistUseCase(wishlistRepository, cardRepository, priceSnapshotRepository);
+const updateWishlistItemUseCase = new UpdateWishlistItemUseCase(wishlistRepository);
+const removeWishlistItemUseCase = new RemoveWishlistItemUseCase(wishlistRepository);
+const moveWishlistItemToInventoryUseCase = new MoveWishlistItemToInventoryUseCase(
+  wishlistRepository,
+  inventoryRepository,
+);
 
 export const syncDailyPricesUseCase = new SyncDailyPricesUseCase(
   cardRepository,
@@ -56,6 +107,7 @@ export const cardController = new CardController(
   getCardDetailUseCase,
   getPriceHistoryUseCase,
   listCardPrintingsUseCase,
+  getCardOwnershipUseCase,
 );
 
 export const inventoryController = new InventoryController(
@@ -64,4 +116,23 @@ export const inventoryController = new InventoryController(
   updateInventoryItemUseCase,
   removeInventoryItemUseCase,
   getInventoryValueUseCase,
+);
+
+export const deckController = new DeckController(
+  createDeckUseCase,
+  listDecksUseCase,
+  getDeckDetailUseCase,
+  updateDeckUseCase,
+  deleteDeckUseCase,
+  addCardToDeckUseCase,
+  setDeckCardQuantityUseCase,
+  removeCardFromDeckUseCase,
+);
+
+export const wishlistController = new WishlistController(
+  addWishlistItemUseCase,
+  listWishlistUseCase,
+  updateWishlistItemUseCase,
+  removeWishlistItemUseCase,
+  moveWishlistItemToInventoryUseCase,
 );

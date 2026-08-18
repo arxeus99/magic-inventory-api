@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { z } from "zod";
 import { GetCardDetailUseCase } from "../../../application/catalog/GetCardDetailUseCase";
+import { GetCardOwnershipUseCase } from "../../../application/catalog/GetCardOwnershipUseCase";
 import { GetPriceHistoryUseCase } from "../../../application/catalog/GetPriceHistoryUseCase";
 import { IdentifyCardUseCase } from "../../../application/catalog/IdentifyCardUseCase";
 import { ListCardPrintingsUseCase } from "../../../application/catalog/ListCardPrintingsUseCase";
@@ -39,6 +40,7 @@ export class CardController {
     private readonly getCardDetailUseCase: GetCardDetailUseCase,
     private readonly getPriceHistoryUseCase: GetPriceHistoryUseCase,
     private readonly listCardPrintingsUseCase: ListCardPrintingsUseCase,
+    private readonly getCardOwnershipUseCase: GetCardOwnershipUseCase,
   ) {}
 
   identify = async (req: Request, res: Response): Promise<void> => {
@@ -92,5 +94,10 @@ export class CardController {
         latestPrice: serializePriceSnapshot(p.latestPrice),
       })),
     });
+  };
+
+  getOwnership = async (req: Request, res: Response): Promise<void> => {
+    const ownership = await this.getCardOwnershipUseCase.execute(req.params.oracleId);
+    res.json(ownership);
   };
 }

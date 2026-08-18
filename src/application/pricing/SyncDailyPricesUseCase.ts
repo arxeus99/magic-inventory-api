@@ -13,6 +13,8 @@ export interface SyncDailyPricesResult {
 /**
  * Recorre todas las cartas cacheadas localmente (el catálogo de cartas que el usuario
  * ya identificó o tiene en inventario) y guarda un snapshot de precio del día de hoy.
+ * De paso refresca la carta entera (incluidas legalities: rotación de Standard,
+ * nuevas cartas baneadas...), ya que Scryfall nos la da igual al pedir el precio.
  * Pensado para correr una vez al día vía cron.
  */
 export class SyncDailyPricesUseCase {
@@ -32,6 +34,7 @@ export class SyncDailyPricesUseCase {
     for (const cardId of cardIds) {
       try {
         const raw = await this.scryfallClient.findById(cardId);
+        await this.cardRepository.upsert(ScryfallMapper.toDomainCard(raw));
         await this.priceSnapshotRepository.save(ScryfallMapper.toPriceSnapshot(raw, today));
         succeeded += 1;
       } catch {

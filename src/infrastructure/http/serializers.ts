@@ -1,7 +1,12 @@
 import { Card } from "../../domain/catalog/Card";
+import { Deck } from "../../domain/deck/Deck";
+import { DeckSummary } from "../../domain/deck/DeckRepository";
+import { DeckCardView, DeckDetail } from "../../application/deck/GetDeckDetailUseCase";
 import { InventoryItem } from "../../domain/inventory/InventoryItem";
 import { PriceSnapshot } from "../../domain/pricing/PriceSnapshot";
+import { WishlistItem } from "../../domain/wishlist/WishlistItem";
 import { InventoryItemView } from "../../application/inventory/ListInventoryUseCase";
+import { WishlistItemView } from "../../application/wishlist/ListWishlistUseCase";
 
 export function serializeCard(card: Card) {
   return {
@@ -21,6 +26,7 @@ export function serializeCard(card: Card) {
     images: card.images,
     lang: card.lang,
     releasedAt: card.releasedAt,
+    legalities: card.legalities,
   };
 }
 
@@ -55,5 +61,62 @@ export function serializeInventoryItemView(view: InventoryItemView) {
     ...serializeInventoryItem(view.item),
     card: view.card ? serializeCard(view.card) : null,
     latestPrice: serializePriceSnapshot(view.latestPrice),
+  };
+}
+
+export function serializeWishlistItem(item: WishlistItem) {
+  return {
+    id: item.id,
+    cardId: item.cardId,
+    quantity: item.quantity,
+    foil: item.foil,
+    notes: item.notes,
+  };
+}
+
+export function serializeWishlistItemView(view: WishlistItemView) {
+  return {
+    ...serializeWishlistItem(view.item),
+    card: view.card ? serializeCard(view.card) : null,
+    latestPrice: serializePriceSnapshot(view.latestPrice),
+  };
+}
+
+export function serializeDeckSummary(summary: DeckSummary) {
+  return {
+    id: summary.id,
+    name: summary.name,
+    format: summary.format,
+    cardCount: summary.cardCount,
+    hasCommander: summary.hasCommander,
+  };
+}
+
+export function serializeDeck(deck: Deck) {
+  return {
+    id: deck.id,
+    name: deck.name,
+    format: deck.format,
+    commanderCardId: deck.commanderCardId,
+  };
+}
+
+function serializeDeckCardView(view: DeckCardView) {
+  return {
+    cardId: view.cardId,
+    quantity: view.quantity,
+    card: view.card ? serializeCard(view.card) : null,
+    latestPrice: serializePriceSnapshot(view.latestPrice),
+    ownedQuantity: view.ownedQuantity,
+  };
+}
+
+export function serializeDeckDetail(detail: DeckDetail) {
+  return {
+    deck: serializeDeck(detail.deck),
+    commander: detail.commander ? serializeDeckCardView(detail.commander) : null,
+    entries: detail.entries.map(serializeDeckCardView),
+    validation: detail.validation,
+    totalValueUsd: detail.totalValueUsd,
   };
 }

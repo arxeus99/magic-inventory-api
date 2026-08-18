@@ -80,6 +80,14 @@ export class PrismaInventoryRepository implements InventoryRepository {
     return rows.map(toDomain);
   }
 
+  async sumQuantityByOracleId(oracleId: string): Promise<number> {
+    const result = await this.prisma.inventoryItem.aggregate({
+      where: { card: { oracleId } },
+      _sum: { quantity: true },
+    });
+    return result._sum.quantity ?? 0;
+  }
+
   async save(item: InventoryItem): Promise<InventoryItem> {
     const props = item.toProps();
     const data = {

@@ -1,9 +1,22 @@
 import { Card, CardImages } from "../../../domain/catalog/Card";
+import { LEGALITY_STATUSES, Legalities, LegalityStatus } from "../../../domain/catalog/Legality";
 import { isRarity } from "../../../domain/catalog/Rarity";
 import { Money } from "../../../domain/pricing/Money";
 import { PriceSnapshot } from "../../../domain/pricing/PriceSnapshot";
 import { ExternalServiceError } from "../../../shared/errors/AppError";
-import { ScryfallCard } from "./ScryfallTypes";
+import { ScryfallCard, ScryfallLegalities } from "./ScryfallTypes";
+
+function isLegalityStatus(value: string): value is LegalityStatus {
+  return (LEGALITY_STATUSES as readonly string[]).includes(value);
+}
+
+function resolveLegalities(raw: ScryfallLegalities): Legalities {
+  const legalities: Legalities = {};
+  for (const [format, status] of Object.entries(raw)) {
+    legalities[format] = isLegalityStatus(status) ? status : "not_legal";
+  }
+  return legalities;
+}
 
 function resolveImages(raw: ScryfallCard): CardImages {
   const uris = raw.image_uris ?? raw.card_faces?.[0]?.image_uris;
@@ -60,6 +73,7 @@ export const ScryfallMapper = {
       images: resolveImages(raw),
       lang: raw.lang,
       releasedAt: raw.released_at ? new Date(raw.released_at) : null,
+      legalities: resolveLegalities(raw.legalities),
     });
   },
 

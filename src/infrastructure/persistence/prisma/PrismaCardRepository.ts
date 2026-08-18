@@ -1,7 +1,15 @@
-import { Card as PrismaCardRow, PrismaClient } from "@prisma/client";
+import { Prisma, Card as PrismaCardRow, PrismaClient } from "@prisma/client";
 import { Card } from "../../../domain/catalog/Card";
 import { CardRepository, CardSearchFilter } from "../../../domain/catalog/CardRepository";
+import { Legalities } from "../../../domain/catalog/Legality";
 import { isRarity } from "../../../domain/catalog/Rarity";
+
+function toLegalities(value: Prisma.JsonValue): Legalities {
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return value as Legalities;
+  }
+  return {};
+}
 
 function toDomain(row: PrismaCardRow): Card {
   if (!isRarity(row.rarity)) {
@@ -28,6 +36,7 @@ function toDomain(row: PrismaCardRow): Card {
     },
     lang: row.lang,
     releasedAt: row.releasedAt,
+    legalities: toLegalities(row.legalities),
   });
 }
 
@@ -37,6 +46,12 @@ export class PrismaCardRepository implements CardRepository {
   async findById(id: string): Promise<Card | null> {
     const row = await this.prisma.card.findUnique({ where: { id } });
     return row ? toDomain(row) : null;
+  }
+
+  async findByIds(ids: string[]): Promise<Card[]> {
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.card.findMany({ where: { id: { in: ids } } });
+    return rows.map(toDomain);
   }
 
   async findByNameExact(name: string, setCode?: string): Promise<Card | null> {
@@ -76,6 +91,7 @@ export class PrismaCardRepository implements CardRepository {
 
   async upsert(card: Card): Promise<void> {
     const props = card.toProps();
+    const legalities = props.legalities as Prisma.InputJsonValue;
     await this.prisma.card.upsert({
       where: { id: props.id },
       create: {
@@ -97,6 +113,7 @@ export class PrismaCardRepository implements CardRepository {
         imageArtCrop: props.images.artCrop,
         lang: props.lang,
         releasedAt: props.releasedAt,
+        legalities,
       },
       update: {
         name: props.name,
@@ -115,6 +132,7 @@ export class PrismaCardRepository implements CardRepository {
         imageArtCrop: props.images.artCrop,
         lang: props.lang,
         releasedAt: props.releasedAt,
+        legalities,
       },
     });
   }

@@ -12,6 +12,7 @@ export interface CardSearchFilter {
 /** Puerto de salida: cómo el dominio/aplicación accede al catálogo de cartas persistido. */
 export interface CardRepository {
   findById(id: string): Promise<Card | null>;
+  findByIds(ids: string[]): Promise<Card[]>;
   findByNameExact(name: string, setCode?: string): Promise<Card | null>;
   /** Candidatas por nombre para hacer fuzzy match (p.ej. contra texto OCR). */
   findCandidatesByName(namePrefix: string, limit?: number): Promise<Card[]>;

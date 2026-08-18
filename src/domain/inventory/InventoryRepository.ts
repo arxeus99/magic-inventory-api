@@ -18,6 +18,8 @@ export interface InventoryRepository {
   /** Busca un ítem existente para la misma carta/foil/condición/idioma, para poder apilar cantidades. */
   findMatching(cardId: string, foil: boolean, condition: string, language: string): Promise<InventoryItem | null>;
   list(filter: InventoryListFilter): Promise<InventoryItem[]>;
+  /** Suma de cantidades poseídas para todas las impresiones que comparten un oracleId (cualquier edición cuenta). */
+  sumQuantityByOracleId(oracleId: string): Promise<number>;
   save(item: InventoryItem): Promise<InventoryItem>;
   delete(id: string): Promise<void>;
 }

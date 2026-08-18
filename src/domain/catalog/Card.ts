@@ -1,3 +1,4 @@
+import { Legalities } from "./Legality";
 import { Rarity } from "./Rarity";
 
 export interface CardImages {
@@ -23,6 +24,7 @@ export interface CardProps {
   images: CardImages;
   lang: string;
   releasedAt: Date | null;
+  legalities: Legalities;
 }
 
 /**
@@ -104,7 +106,29 @@ export class Card {
     return this.props.releasedAt;
   }
 
+  get legalities(): Legalities {
+    return { ...this.props.legalities };
+  }
+
+  /** Tipo básico de tierra: sin límite de copias en construido (Plains, Wastes, etc.). */
+  isBasicLand(): boolean {
+    return this.props.typeLine.includes("Basic Land");
+  }
+
+  /** Regla de Commander: debe ser criatura legendaria, o decir explícitamente que puede ser comandante. */
+  isEligibleCommander(): boolean {
+    const isLegendaryCreature = this.props.typeLine.includes("Legendary") && this.props.typeLine.includes("Creature");
+    const explicitPermission = (this.props.oracleText ?? "").toLowerCase().includes("can be your commander");
+    return isLegendaryCreature || explicitPermission;
+  }
+
   toProps(): CardProps {
-    return { ...this.props, colors: this.colors, colorIdentity: this.colorIdentity, images: this.images };
+    return {
+      ...this.props,
+      colors: this.colors,
+      colorIdentity: this.colorIdentity,
+      images: this.images,
+      legalities: this.legalities,
+    };
   }
 }

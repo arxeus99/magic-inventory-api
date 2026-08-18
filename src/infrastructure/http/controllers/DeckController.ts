@@ -1,0 +1,96 @@
+import { Request, Response } from "express";
+import { z } from "zod";
+import { AddCardToDeckUseCase } from "../../../application/deck/AddCardToDeckUseCase";
+import { CreateDeckUseCase } from "../../../application/deck/CreateDeckUseCase";
+import { DeleteDeckUseCase } from "../../../application/deck/DeleteDeckUseCase";
+import { GetDeckDetailUseCase } from "../../../application/deck/GetDeckDetailUseCase";
+import { ListDecksUseCase } from "../../../application/deck/ListDecksUseCase";
+import { RemoveCardFromDeckUseCase } from "../../../application/deck/RemoveCardFromDeckUseCase";
+import { SetDeckCardQuantityUseCase } from "../../../application/deck/SetDeckCardQuantityUseCase";
+import { UpdateDeckUseCase } from "../../../application/deck/UpdateDeckUseCase";
+import { DECK_FORMATS } from "../../../domain/deck/DeckFormat";
+import { parseOrThrow } from "../../../shared/utils/validate";
+import { serializeDeck, serializeDeckDetail, serializeDeckSummary } from "../serializers";
+
+const createSchema = z.object({
+  name: z.string().min(1),
+  format: z.enum(DECK_FORMATS),
+});
+
+const updateSchema = z.object({
+  name: z.string().min(1).optional(),
+  commanderCardId: z.string().min(1).nullable().optional(),
+});
+
+const addCardSchema = z.object({
+  cardId: z.string().min(1),
+  quantity: z.number().int().positive().optional(),
+});
+
+const setQuantitySchema = z.object({
+  quantity: z.number().int().positive(),
+});
+
+export class DeckController {
+  constructor(
+    private readonly createDeckUseCase: CreateDeckUseCase,
+    private readonly listDecksUseCase: ListDecksUseCase,
+    private readonly getDeckDetailUseCase: GetDeckDetailUseCase,
+    private readonly updateDeckUseCase: UpdateDeckUseCase,
+    private readonly deleteDeckUseCase: DeleteDeckUseCase,
+    private readonly addCardToDeckUseCase: AddCardToDeckUseCase,
+    private readonly setDeckCardQuantityUseCase: SetDeckCardQuantityUseCase,
+    private readonly removeCardFromDeckUseCase: RemoveCardFromDeckUseCase,
+  ) {}
+
+  create = async (req: Request, res: Response): Promise<void> => {
+    const input = parseOrThrow(createSchema, req.body);
+    const deck = await this.createDeckUseCase.execute(input);
+    res.status(201).json({ deck: serializeDeck(deck) });
+  };
+
+  list = async (_req: Request, res: Response): Promise<void> => {
+    const decks = await this.listDecksUseCase.execute();
+    res.json({ decks: decks.map(serializeDeckSummary) });
+  };
+
+  getById = async (req: Request, res: Response): Promise<void> => {
+    const detail = await this.getDeckDetailUseCase.execute(req.params.id);
+    res.json(serializeDeckDetail(detail));
+  };
+
+  update = async (req: Request, res: Response): Promise<void> => {
+    const body = parseOrThrow(updateSchema, req.body);
+    const deck = await this.updateDeckUseCase.execute({ deckId: req.params.id, ...body });
+    res.json({ deck: serializeDeck(deck) });
+  };
+
+  remove = async (req: Request, res: Response): Promise<void> => {
+    await this.deleteDeckUseCase.execute(req.params.id);
+    res.status(204).send();
+  };
+
+  addCard = async (req: Request, res: Response): Promise<void> => {
+    const body = parseOrThrow(addCardSchema, req.body);
+    await this.addCardToDeckUseCase.execute({ deckId: req.params.id, ...body });
+    const detail = await this.getDeckDetailUseCase.execute(req.params.id);
+    res.status(201).json(serializeDeckDetail(detail));
+  };
+
+  setCardQuantity = async (req: Request, res: Response): Promise<void> => {
+    const body = parseOrThrow(setQuantitySchema, req.body);
+    await this.setDeckCardQuantityUseCase.execute({
+      deckId: req.params.id,
+      cardId: req.params.cardId,
+      quantity: body.quantity,
+    });
+    const detail = await this.getDeckDetailUseCase.execute(req.params.id);
+    res.json(serializeDeckDetail(detail));
+  };
+
+  removeCard = async (req: Request, res: Response): Promise<void> => {
+    await this.removeCardFromDeckUseCase.execute(req.params.id, req.params.cardId);
+    const detail = await this.getDeckDetailUseCase.execute(req.params.id);
+    res.json(serializeDeckDetail(detail));
+  };
+}

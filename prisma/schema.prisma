@@ -33,10 +33,14 @@ model Card {
   imageArtCrop     String?
   lang             String   @default("en")
   releasedAt       DateTime?
+  legalities       Json     @default("{}")
   lastSyncedAt     DateTime @updatedAt
 
   priceSnapshots   PriceSnapshot[]
   inventoryItems   InventoryItem[]
+  wishlistItems    WishlistItem[]
+  deckCards        DeckCard[]
+  commanderOfDecks Deck[]          @relation("DeckCommander")
 
   @@index([name])
   @@index([oracleId])
@@ -85,5 +89,45 @@ model InventoryItem {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
+  @@index([cardId])
+}
+
+// Cartas que el usuario quiere conseguir pero todavía no tiene en el inventario.
+model WishlistItem {
+  id        String   @id @default(cuid())
+  cardId    String
+  card      Card     @relation(fields: [cardId], references: [id])
+  quantity  Int      @default(1)
+  foil      Boolean  @default(false)
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([cardId])
+}
+
+// Una baraja. El formato determina qué reglas aplica DeckValidationService
+// (ver apps/api: src/domain/deck/DeckValidationService.ts).
+model Deck {
+  id              String     @id @default(cuid())
+  name            String
+  format          String
+  commanderCardId String?
+  commanderCard   Card?      @relation("DeckCommander", fields: [commanderCardId], references: [id])
+  cards           DeckCard[]
+  createdAt       DateTime   @default(now())
+  updatedAt       DateTime   @updatedAt
+}
+
+// Una entrada de mazo: una carta concreta (impresión) y cuántas copias.
+model DeckCard {
+  id       String @id @default(cuid())
+  deckId   String
+  deck     Deck   @relation(fields: [deckId], references: [id], onDelete: Cascade)
+  cardId   String
+  card     Card   @relation(fields: [cardId], references: [id])
+  quantity Int    @default(1)
+
+  @@unique([deckId, cardId])
   @@index([cardId])
 }

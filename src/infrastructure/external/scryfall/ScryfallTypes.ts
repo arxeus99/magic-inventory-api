@@ -22,6 +22,9 @@ export interface ScryfallPrices {
   tix: string | null;
 }
 
+/** Formato -> "legal" | "not_legal" | "banned" | "restricted". Scryfall trae uno por cada formato que soporta. */
+export type ScryfallLegalities = Record<string, string>;
+
 export interface ScryfallCard {
   id: string;
   // Ausente en algunos layouts especiales (p.ej. "reversible_card" de ciertos Secret
@@ -41,6 +44,7 @@ export interface ScryfallCard {
   image_uris?: ScryfallImageUris;
   card_faces?: ScryfallCardFace[];
   prices: ScryfallPrices;
+  legalities: ScryfallLegalities;
   lang: string;
   released_at: string;
 }
