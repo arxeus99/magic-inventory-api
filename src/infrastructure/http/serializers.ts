@@ -159,12 +159,22 @@ export function serializePreconDeckSummary(deck: PreconDeck) {
   };
 }
 
+function serializePreconDiffEntry(entry: PreconDiffResult["missing"][number]) {
+  return {
+    cardId: entry.cardId,
+    name: entry.name,
+    preconQuantity: entry.preconQuantity,
+    deckQuantity: entry.deckQuantity,
+    card: entry.card ? serializeCard(entry.card) : null,
+  };
+}
+
 export function serializePreconDiff(result: PreconDiffResult) {
   return {
     preconDeckId: result.preconDeckId,
     preconDeckName: result.preconDeckName,
-    missing: result.missing,
-    extra: result.extra,
+    missing: result.missing.map(serializePreconDiffEntry),
+    extra: result.extra.map(serializePreconDiffEntry),
   };
 }
 

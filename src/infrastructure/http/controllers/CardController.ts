@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { z } from "zod";
+import { AutocompleteCardsUseCase } from "../../../application/catalog/AutocompleteCardsUseCase";
 import { GetCardDetailUseCase } from "../../../application/catalog/GetCardDetailUseCase";
 import { GetCardOwnershipUseCase } from "../../../application/catalog/GetCardOwnershipUseCase";
 import { GetPriceHistoryUseCase } from "../../../application/catalog/GetPriceHistoryUseCase";
@@ -33,6 +34,11 @@ const printingsQuerySchema = z.object({
   name: z.string().min(1),
 });
 
+const autocompleteQuerySchema = z.object({
+  q: z.string().min(2),
+  limit: z.coerce.number().int().positive().max(15).optional(),
+});
+
 export class CardController {
   constructor(
     private readonly identifyCardUseCase: IdentifyCardUseCase,
@@ -41,6 +47,7 @@ export class CardController {
     private readonly getPriceHistoryUseCase: GetPriceHistoryUseCase,
     private readonly listCardPrintingsUseCase: ListCardPrintingsUseCase,
     private readonly getCardOwnershipUseCase: GetCardOwnershipUseCase,
+    private readonly autocompleteCardsUseCase: AutocompleteCardsUseCase,
   ) {}
 
   identify = async (req: Request, res: Response): Promise<void> => {
@@ -99,5 +106,11 @@ export class CardController {
   getOwnership = async (req: Request, res: Response): Promise<void> => {
     const ownership = await this.getCardOwnershipUseCase.execute(req.userId!, req.params.oracleId);
     res.json(ownership);
+  };
+
+  autocomplete = async (req: Request, res: Response): Promise<void> => {
+    const query = parseOrThrow(autocompleteQuerySchema, req.query);
+    const cards = await this.autocompleteCardsUseCase.execute({ query: query.q, limit: query.limit });
+    res.json({ cards: cards.map(serializeCard) });
   };
 }

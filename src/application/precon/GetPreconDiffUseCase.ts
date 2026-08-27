@@ -1,3 +1,4 @@
+import { Card } from "../../domain/catalog/Card";
 import { CardRepository } from "../../domain/catalog/CardRepository";
 import { DeckRepository } from "../../domain/deck/DeckRepository";
 import { PreconDeckRepository } from "../../domain/precon/PreconDeckRepository";
@@ -9,6 +10,8 @@ export interface PreconDiffEntry {
   name: string;
   preconQuantity: number;
   deckQuantity: number;
+  /** Null si la carta todavía no está cacheada localmente (no debería pasar en la práctica). */
+  card: Card | null;
 }
 
 export interface PreconDiffResult {
@@ -60,16 +63,11 @@ export class GetPreconDiffUseCase {
 
     const preconByCardId = new Map(full.cards.map((c) => [c.scryfallId, c]));
 
-    const missing: PreconDiffEntry[] = [];
+    const missingCardIds: string[] = [];
     for (const preconCard of full.cards) {
       const deckQuantity = deckQuantities.get(preconCard.scryfallId) ?? 0;
       if (deckQuantity < preconCard.quantity) {
-        missing.push({
-          cardId: preconCard.scryfallId,
-          name: preconCard.name,
-          preconQuantity: preconCard.quantity,
-          deckQuantity,
-        });
+        missingCardIds.push(preconCard.scryfallId);
       }
     }
 
@@ -80,13 +78,27 @@ export class GetPreconDiffUseCase {
         extraCardIds.push(cardId);
       }
     }
-    const extraCards = await this.cardRepository.findByIds(extraCardIds);
-    const extraCardNames = new Map(extraCards.map((c) => [c.id, c.name]));
+
+    const cards = await this.cardRepository.findByIds([...new Set([...missingCardIds, ...extraCardIds])]);
+    const cardsById = new Map(cards.map((c) => [c.id, c]));
+
+    const missing: PreconDiffEntry[] = missingCardIds.map((cardId) => {
+      const preconCard = preconByCardId.get(cardId)!;
+      return {
+        cardId,
+        name: preconCard.name,
+        preconQuantity: preconCard.quantity,
+        deckQuantity: deckQuantities.get(cardId) ?? 0,
+        card: cardsById.get(cardId) ?? null,
+      };
+    });
+
     const extra: PreconDiffEntry[] = extraCardIds.map((cardId) => ({
       cardId,
-      name: preconByCardId.get(cardId)?.name ?? extraCardNames.get(cardId) ?? cardId,
+      name: preconByCardId.get(cardId)?.name ?? cardsById.get(cardId)?.name ?? cardId,
       preconQuantity: preconByCardId.get(cardId)?.quantity ?? 0,
       deckQuantity: deckQuantities.get(cardId)!,
+      card: cardsById.get(cardId) ?? null,
     }));
 
     return {

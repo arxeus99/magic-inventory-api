@@ -59,6 +59,7 @@ import { AdminController } from "./infrastructure/http/controllers/AdminControll
 import { AdminUserController } from "./infrastructure/http/controllers/AdminUserController";
 import { AuthController } from "./infrastructure/http/controllers/AuthController";
 import { CardController } from "./infrastructure/http/controllers/CardController";
+import { AutocompleteCardsUseCase } from "./application/catalog/AutocompleteCardsUseCase";
 import { DeckController } from "./infrastructure/http/controllers/DeckController";
 import { GetPreconDiffUseCase } from "./application/precon/GetPreconDiffUseCase";
 import { InventoryController } from "./infrastructure/http/controllers/InventoryController";
@@ -153,6 +154,8 @@ export const authController = new AuthController(loginWithGoogleUseCase, userRep
 
 export const adminUserController = new AdminUserController(listUsersUseCase, deleteUserUseCase);
 
+const autocompleteCardsUseCase = new AutocompleteCardsUseCase(catalogService);
+
 export const cardController = new CardController(
   identifyCardUseCase,
   searchCardsUseCase,
@@ -160,6 +163,7 @@ export const cardController = new CardController(
   getPriceHistoryUseCase,
   listCardPrintingsUseCase,
   getCardOwnershipUseCase,
+  autocompleteCardsUseCase,
 );
 
 export const inventoryController = new InventoryController(

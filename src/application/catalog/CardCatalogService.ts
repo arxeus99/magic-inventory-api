@@ -52,4 +52,31 @@ export class CardCatalogService {
       return [];
     }
   }
+
+  /**
+   * Busca cartas por texto contra Scryfall admitiendo nombres en cualquier idioma
+   * (`lang:any` hace que Scryfall compare también contra `printed_name`, no solo
+   * el nombre en inglés) — así "Rayo" encuentra Lightning Bolt. Cachea cada
+   * resultado localmente igual que el resto de flujos (cache-aside).
+   */
+  async searchAndCache(query: string, limit = 8): Promise<Card[]> {
+    const sanitized = query.replace(/["\\]/g, "").trim();
+    if (!sanitized) return [];
+
+    try {
+      const result = await this.scryfallClient.search(`"${sanitized}" lang:any`);
+      const seenOracleIds = new Set<string>();
+      const cards: Card[] = [];
+      for (const raw of result.data) {
+        if (cards.length >= limit) break;
+        const dedupeKey = raw.oracle_id ?? raw.id;
+        if (seenOracleIds.has(dedupeKey)) continue;
+        seenOracleIds.add(dedupeKey);
+        cards.push(await this.cache(raw));
+      }
+      return cards;
+    } catch {
+      return [];
+    }
+  }
 }
