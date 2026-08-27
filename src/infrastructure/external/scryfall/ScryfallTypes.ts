@@ -25,6 +25,14 @@ export interface ScryfallPrices {
 /** Formato -> "legal" | "not_legal" | "banned" | "restricted". Scryfall trae uno por cada formato que soporta. */
 export type ScryfallLegalities = Record<string, string>;
 
+/** Carta relacionada (token que crea, meld, etc.) — solo la referencia, no el objeto completo. */
+export interface ScryfallRelatedCard {
+  id: string;
+  component: string; // "token" | "combo_piece" | "meld_part" | "meld_result"
+  name: string;
+  type_line: string;
+}
+
 export interface ScryfallCard {
   id: string;
   // Ausente en algunos layouts especiales (p.ej. "reversible_card" de ciertos Secret
@@ -43,6 +51,7 @@ export interface ScryfallCard {
   oracle_text?: string;
   image_uris?: ScryfallImageUris;
   card_faces?: ScryfallCardFace[];
+  all_parts?: ScryfallRelatedCard[];
   prices: ScryfallPrices;
   legalities: ScryfallLegalities;
   lang: string;

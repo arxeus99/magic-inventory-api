@@ -1,4 +1,4 @@
-import { Card, CardImages } from "../../../domain/catalog/Card";
+import { Card, CardImages, TokenPartRef } from "../../../domain/catalog/Card";
 import { LEGALITY_STATUSES, Legalities, LegalityStatus } from "../../../domain/catalog/Legality";
 import { isRarity } from "../../../domain/catalog/Rarity";
 import { Money } from "../../../domain/pricing/Money";
@@ -50,6 +50,12 @@ function resolveColorIdentity(raw: ScryfallCard): string[] {
   return raw.color_identity ?? raw.colors ?? raw.card_faces?.[0]?.colors ?? [];
 }
 
+function resolveTokenParts(raw: ScryfallCard): TokenPartRef[] {
+  return (raw.all_parts ?? [])
+    .filter((part) => part.component === "token")
+    .map((part) => ({ id: part.id, name: part.name, typeLine: part.type_line }));
+}
+
 export const ScryfallMapper = {
   toDomainCard(raw: ScryfallCard): Card {
     if (!isRarity(raw.rarity)) {
@@ -74,6 +80,7 @@ export const ScryfallMapper = {
       lang: raw.lang,
       releasedAt: raw.released_at ? new Date(raw.released_at) : null,
       legalities: resolveLegalities(raw.legalities),
+      tokenParts: resolveTokenParts(raw),
     });
   },
 

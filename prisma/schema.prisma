@@ -52,6 +52,9 @@ model Card {
   lang            String    @default("en")
   releasedAt      DateTime?
   legalities      Json      @default("{}")
+  // Fichas (tokens) que esta carta puede crear, tal cual las da Scryfall en `all_parts`
+  // (component === "token") — solo la referencia (id/nombre/tipo), no la carta completa.
+  tokenParts      Json      @default("[]")
   lastSyncedAt    DateTime  @updatedAt
 
   priceSnapshots   PriceSnapshot[]

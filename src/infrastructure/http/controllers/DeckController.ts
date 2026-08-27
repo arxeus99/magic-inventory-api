@@ -4,6 +4,7 @@ import { AddCardToDeckUseCase } from "../../../application/deck/AddCardToDeckUse
 import { CreateDeckUseCase } from "../../../application/deck/CreateDeckUseCase";
 import { DeleteDeckUseCase } from "../../../application/deck/DeleteDeckUseCase";
 import { GetDeckDetailUseCase } from "../../../application/deck/GetDeckDetailUseCase";
+import { GetDeckTokensUseCase } from "../../../application/deck/GetDeckTokensUseCase";
 import { ListDecksUseCase } from "../../../application/deck/ListDecksUseCase";
 import { RemoveCardFromDeckUseCase } from "../../../application/deck/RemoveCardFromDeckUseCase";
 import { SetDeckCardQuantityUseCase } from "../../../application/deck/SetDeckCardQuantityUseCase";
@@ -11,7 +12,7 @@ import { UpdateDeckUseCase } from "../../../application/deck/UpdateDeckUseCase";
 import { GetPreconDiffUseCase } from "../../../application/precon/GetPreconDiffUseCase";
 import { DECK_FORMATS } from "../../../domain/deck/DeckFormat";
 import { parseOrThrow } from "../../../shared/utils/validate";
-import { serializeDeck, serializeDeckDetail, serializeDeckSummary, serializePreconDiff } from "../serializers";
+import { serializeCard, serializeDeck, serializeDeckDetail, serializeDeckSummary, serializePreconDiff } from "../serializers";
 
 const createSchema = z.object({
   name: z.string().min(1),
@@ -45,6 +46,7 @@ export class DeckController {
     private readonly setDeckCardQuantityUseCase: SetDeckCardQuantityUseCase,
     private readonly removeCardFromDeckUseCase: RemoveCardFromDeckUseCase,
     private readonly getPreconDiffUseCase: GetPreconDiffUseCase,
+    private readonly getDeckTokensUseCase: GetDeckTokensUseCase,
   ) {}
 
   create = async (req: Request, res: Response): Promise<void> => {
@@ -102,5 +104,10 @@ export class DeckController {
   getPreconDiff = async (req: Request, res: Response): Promise<void> => {
     const result = await this.getPreconDiffUseCase.execute(req.params.id, req.userId!);
     res.json(serializePreconDiff(result));
+  };
+
+  getTokens = async (req: Request, res: Response): Promise<void> => {
+    const tokens = await this.getDeckTokensUseCase.execute(req.params.id, req.userId!);
+    res.json({ tokens: tokens.map(serializeCard) });
   };
 }

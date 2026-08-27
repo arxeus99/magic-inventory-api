@@ -7,6 +7,13 @@ export interface CardImages {
   artCrop?: string;
 }
 
+/** Referencia a una carta ficha (token) que esta carta puede crear — no la carta completa. */
+export interface TokenPartRef {
+  id: string;
+  name: string;
+  typeLine: string;
+}
+
 export interface CardProps {
   id: string; // Scryfall printing UUID
   oracleId: string; // Agrupa reimpresiones de la misma carta
@@ -25,6 +32,7 @@ export interface CardProps {
   lang: string;
   releasedAt: Date | null;
   legalities: Legalities;
+  tokenParts: TokenPartRef[];
 }
 
 /**
@@ -110,6 +118,10 @@ export class Card {
     return { ...this.props.legalities };
   }
 
+  get tokenParts(): TokenPartRef[] {
+    return this.props.tokenParts.map((t) => ({ ...t }));
+  }
+
   /** Tipo básico de tierra: sin límite de copias en construido (Plains, Wastes, etc.). */
   isBasicLand(): boolean {
     return this.props.typeLine.includes("Basic Land");
@@ -129,6 +141,7 @@ export class Card {
       colorIdentity: this.colorIdentity,
       images: this.images,
       legalities: this.legalities,
+      tokenParts: this.tokenParts,
     };
   }
 }

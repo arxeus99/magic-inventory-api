@@ -1,5 +1,5 @@
 import { Prisma, Card as PrismaCardRow, PrismaClient } from "@prisma/client";
-import { Card } from "../../../domain/catalog/Card";
+import { Card, TokenPartRef } from "../../../domain/catalog/Card";
 import { CardRepository, CardSearchFilter } from "../../../domain/catalog/CardRepository";
 import { Legalities } from "../../../domain/catalog/Legality";
 import { isRarity } from "../../../domain/catalog/Rarity";
@@ -9,6 +9,13 @@ function toLegalities(value: Prisma.JsonValue): Legalities {
     return value as Legalities;
   }
   return {};
+}
+
+function toTokenParts(value: Prisma.JsonValue): TokenPartRef[] {
+  if (Array.isArray(value)) {
+    return value as unknown as TokenPartRef[];
+  }
+  return [];
 }
 
 export function cardRowToDomain(row: PrismaCardRow): Card {
@@ -37,6 +44,7 @@ export function cardRowToDomain(row: PrismaCardRow): Card {
     lang: row.lang,
     releasedAt: row.releasedAt,
     legalities: toLegalities(row.legalities),
+    tokenParts: toTokenParts(row.tokenParts),
   });
 }
 
@@ -92,6 +100,7 @@ export class PrismaCardRepository implements CardRepository {
   async upsert(card: Card): Promise<void> {
     const props = card.toProps();
     const legalities = props.legalities as Prisma.InputJsonValue;
+    const tokenParts = props.tokenParts as unknown as Prisma.InputJsonValue;
     await this.prisma.card.upsert({
       where: { id: props.id },
       create: {
@@ -114,6 +123,7 @@ export class PrismaCardRepository implements CardRepository {
         lang: props.lang,
         releasedAt: props.releasedAt,
         legalities,
+        tokenParts,
       },
       update: {
         name: props.name,
@@ -133,6 +143,7 @@ export class PrismaCardRepository implements CardRepository {
         lang: props.lang,
         releasedAt: props.releasedAt,
         legalities,
+        tokenParts,
       },
     });
   }

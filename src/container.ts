@@ -62,6 +62,7 @@ import { CardController } from "./infrastructure/http/controllers/CardController
 import { AutocompleteCardsUseCase } from "./application/catalog/AutocompleteCardsUseCase";
 import { DeckController } from "./infrastructure/http/controllers/DeckController";
 import { GetPreconDiffUseCase } from "./application/precon/GetPreconDiffUseCase";
+import { GetDeckTokensUseCase } from "./application/deck/GetDeckTokensUseCase";
 import { InventoryController } from "./infrastructure/http/controllers/InventoryController";
 import { PreconDeckController } from "./infrastructure/http/controllers/PreconDeckController";
 import { WishlistController } from "./infrastructure/http/controllers/WishlistController";
@@ -143,6 +144,7 @@ const getPreconDiffUseCase = new GetPreconDiffUseCase(
   preconDeckCatalogService,
   cardRepository,
 );
+const getDeckTokensUseCase = new GetDeckTokensUseCase(deckRepository, cardRepository, catalogService);
 
 export const syncDailyPricesUseCase = new SyncDailyPricesUseCase(
   cardRepository,
@@ -185,6 +187,7 @@ export const deckController = new DeckController(
   setDeckCardQuantityUseCase,
   removeCardFromDeckUseCase,
   getPreconDiffUseCase,
+  getDeckTokensUseCase,
 );
 
 export const wishlistController = new WishlistController(
