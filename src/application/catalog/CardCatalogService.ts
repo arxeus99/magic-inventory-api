@@ -36,6 +36,16 @@ export class CardCatalogService {
     }
   }
 
+  /** Ignora la caché local y vuelve a pedir la carta a Scryfall (actualiza precios, tokenParts, etc). */
+  async refetchById(id: string): Promise<Card | null> {
+    try {
+      const raw = await this.scryfallClient.findById(id);
+      return await this.cache(raw);
+    } catch {
+      return null;
+    }
+  }
+
   async fetchAndCacheByFuzzyName(name: string, setCode?: string): Promise<Card | null> {
     try {
       const raw = await this.scryfallClient.findByFuzzyName(name, setCode);

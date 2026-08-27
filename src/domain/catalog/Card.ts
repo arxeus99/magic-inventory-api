@@ -33,6 +33,8 @@ export interface CardProps {
   releasedAt: Date | null;
   legalities: Legalities;
   tokenParts: TokenPartRef[];
+  /** Última vez que se sincronizó contra Scryfall — permite saber si tokenParts es fiable. */
+  lastSyncedAt: Date;
 }
 
 /**
@@ -120,6 +122,10 @@ export class Card {
 
   get tokenParts(): TokenPartRef[] {
     return this.props.tokenParts.map((t) => ({ ...t }));
+  }
+
+  get lastSyncedAt(): Date {
+    return this.props.lastSyncedAt;
   }
 
   /** Tipo básico de tierra: sin límite de copias en construido (Plains, Wastes, etc.). */

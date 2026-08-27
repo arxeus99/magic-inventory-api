@@ -81,6 +81,7 @@ export const ScryfallMapper = {
       releasedAt: raw.released_at ? new Date(raw.released_at) : null,
       legalities: resolveLegalities(raw.legalities),
       tokenParts: resolveTokenParts(raw),
+      lastSyncedAt: new Date(),
     });
   },
 

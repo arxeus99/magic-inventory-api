@@ -45,6 +45,7 @@ export function cardRowToDomain(row: PrismaCardRow): Card {
     releasedAt: row.releasedAt,
     legalities: toLegalities(row.legalities),
     tokenParts: toTokenParts(row.tokenParts),
+    lastSyncedAt: row.lastSyncedAt,
   });
 }
 
