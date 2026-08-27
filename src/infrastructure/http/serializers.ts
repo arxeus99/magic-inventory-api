@@ -10,6 +10,7 @@ import { WishlistItem } from "../../domain/wishlist/WishlistItem";
 import { InventoryItemView } from "../../application/inventory/ListInventoryUseCase";
 import { WishlistItemView } from "../../application/wishlist/ListWishlistUseCase";
 import { PreconDiffResult } from "../../application/precon/GetPreconDiffUseCase";
+import { MatchCardInstanceView, MatchPlayerView, MatchView } from "../../application/match/MatchView";
 
 export function serializeUser(user: User, isAdmin: boolean) {
   return {
@@ -175,6 +176,49 @@ export function serializePreconDiff(result: PreconDiffResult) {
     preconDeckName: result.preconDeckName,
     missing: result.missing.map(serializePreconDiffEntry),
     extra: result.extra.map(serializePreconDiffEntry),
+  };
+}
+
+function serializeMatchCardInstance(instance: MatchCardInstanceView) {
+  return {
+    instanceId: instance.instanceId,
+    card: serializeCard(instance.card),
+    tapped: instance.tapped,
+    plusOneCounters: instance.plusOneCounters,
+    genericCounters: instance.genericCounters,
+    x: instance.x ?? null,
+    y: instance.y ?? null,
+  };
+}
+
+function serializeMatchPlayerView(view: MatchPlayerView) {
+  return {
+    userId: view.userId,
+    username: view.username,
+    seat: view.seat,
+    isSelf: view.isSelf,
+    life: view.life,
+    mulligans: view.mulligans,
+    commanderCastCount: view.commanderCastCount,
+    commanderInstanceId: view.commanderInstanceId,
+    handCount: view.handCount,
+    hand: view.hand ? view.hand.map(serializeMatchCardInstance) : null,
+    libraryCount: view.libraryCount,
+    battlefield: view.battlefield.map(serializeMatchCardInstance),
+    graveyard: view.graveyard.map(serializeMatchCardInstance),
+    exile: view.exile.map(serializeMatchCardInstance),
+    command: view.command.map(serializeMatchCardInstance),
+  };
+}
+
+export function serializeMatchView(view: MatchView) {
+  return {
+    id: view.id,
+    code: view.code,
+    format: view.format,
+    status: view.status,
+    hostUserId: view.hostUserId,
+    players: view.players.map(serializeMatchPlayerView),
   };
 }
 

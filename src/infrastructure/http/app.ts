@@ -10,6 +10,7 @@ import { AuthController } from "./controllers/AuthController";
 import { CardController } from "./controllers/CardController";
 import { DeckController } from "./controllers/DeckController";
 import { InventoryController } from "./controllers/InventoryController";
+import { MatchController } from "./controllers/MatchController";
 import { PreconDeckController } from "./controllers/PreconDeckController";
 import { WishlistController } from "./controllers/WishlistController";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
@@ -22,6 +23,7 @@ import { authRoutes } from "./routes/authRoutes";
 import { cardRoutes } from "./routes/cardRoutes";
 import { deckRoutes } from "./routes/deckRoutes";
 import { inventoryRoutes } from "./routes/inventoryRoutes";
+import { matchRoutes } from "./routes/matchRoutes";
 import { preconDeckRoutes } from "./routes/preconDeckRoutes";
 import { wishlistRoutes } from "./routes/wishlistRoutes";
 
@@ -32,6 +34,7 @@ export function createApp(
   deckController: DeckController,
   wishlistController: WishlistController,
   preconDeckController: PreconDeckController,
+  matchController: MatchController,
   adminController: AdminController,
   adminUserController: AdminUserController,
   tokenService: TokenService,
@@ -55,6 +58,7 @@ export function createApp(
   app.use("/decks", jwtAuth(tokenService), deckRoutes(deckController));
   app.use("/wishlist", jwtAuth(tokenService), wishlistRoutes(wishlistController));
   app.use("/precon-decks", jwtAuth(tokenService), preconDeckRoutes(preconDeckController));
+  app.use("/matches", jwtAuth(tokenService), matchRoutes(matchController));
 
   // Panel de superadministrador: requiere sesión + estar en ADMIN_EMAILS (no la API key operativa).
   app.use(

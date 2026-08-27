@@ -28,6 +28,7 @@ model User {
   inventoryItems InventoryItem[]
   wishlistItems  WishlistItem[]
   decks          Deck[]
+  matchPlayers   MatchPlayer[]
 }
 
 // Catálogo local de cartas, cacheado/sincronizado desde Scryfall.
@@ -154,6 +155,7 @@ model Deck {
   sourcePreconDeckId String?
   sourcePreconDeck   PreconDeck? @relation(fields: [sourcePreconDeckId], references: [id], onDelete: SetNull)
   cards              DeckCard[]
+  matchPlayers       MatchPlayer[]
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
 
@@ -202,4 +204,43 @@ model PreconDeckCard {
   isCommander  Boolean    @default(false)
 
   @@index([preconDeckId])
+}
+
+// Una partida multijugador (fase 1: creación/unión/estado, sin tiempo real todavía —
+// eso llega en una fase posterior por encima de esta misma API). El servidor es la
+// autoridad del estado de cada jugador (a diferencia del playtest en solitario, que
+// vive entero en el navegador), precisamente para poder ocultar la mano y el mazo de
+// cada jugador al resto.
+model Match {
+  id         String   @id @default(cuid())
+  code       String   @unique
+  format     String
+  status     String   @default("waiting") // waiting | active | finished
+  hostUserId String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  players MatchPlayer[]
+
+  @@index([code])
+}
+
+// Un jugador dentro de una partida. `state` guarda sus zonas (mano, mazo, campo de
+// batalla...), vida, comandante, etc. como JSON — mismo shape que el reducer de
+// playtest del frontend, ver src/domain/match/MatchPlayerState.ts.
+model MatchPlayer {
+  id       String   @id @default(cuid())
+  matchId  String
+  match    Match    @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deckId   String
+  deck     Deck     @relation(fields: [deckId], references: [id])
+  seat     Int
+  state    Json
+  joinedAt DateTime @default(now())
+
+  @@unique([matchId, userId])
+  @@index([matchId])
+  @@index([userId])
 }

@@ -3,6 +3,7 @@ import { prisma } from "./infrastructure/persistence/prisma/client";
 import { PrismaCardRepository } from "./infrastructure/persistence/prisma/PrismaCardRepository";
 import { PrismaDeckRepository } from "./infrastructure/persistence/prisma/PrismaDeckRepository";
 import { PrismaInventoryRepository } from "./infrastructure/persistence/prisma/PrismaInventoryRepository";
+import { PrismaMatchRepository } from "./infrastructure/persistence/prisma/PrismaMatchRepository";
 import { PrismaPreconDeckRepository } from "./infrastructure/persistence/prisma/PrismaPreconDeckRepository";
 import { PrismaPriceSnapshotRepository } from "./infrastructure/persistence/prisma/PrismaPriceSnapshotRepository";
 import { PrismaUserRepository } from "./infrastructure/persistence/prisma/PrismaUserRepository";
@@ -55,6 +56,12 @@ import { SearchPreconDecksUseCase } from "./application/precon/SearchPreconDecks
 
 import { SyncDailyPricesUseCase } from "./application/pricing/SyncDailyPricesUseCase";
 
+import { ApplyMatchActionUseCase } from "./application/match/ApplyMatchActionUseCase";
+import { CreateMatchUseCase } from "./application/match/CreateMatchUseCase";
+import { GetMatchStateUseCase } from "./application/match/GetMatchStateUseCase";
+import { JoinMatchUseCase } from "./application/match/JoinMatchUseCase";
+import { StartMatchUseCase } from "./application/match/StartMatchUseCase";
+
 import { AdminController } from "./infrastructure/http/controllers/AdminController";
 import { AdminUserController } from "./infrastructure/http/controllers/AdminUserController";
 import { AuthController } from "./infrastructure/http/controllers/AuthController";
@@ -64,6 +71,7 @@ import { DeckController } from "./infrastructure/http/controllers/DeckController
 import { GetPreconDiffUseCase } from "./application/precon/GetPreconDiffUseCase";
 import { GetDeckTokensUseCase } from "./application/deck/GetDeckTokensUseCase";
 import { InventoryController } from "./infrastructure/http/controllers/InventoryController";
+import { MatchController } from "./infrastructure/http/controllers/MatchController";
 import { PreconDeckController } from "./infrastructure/http/controllers/PreconDeckController";
 import { WishlistController } from "./infrastructure/http/controllers/WishlistController";
 
@@ -73,6 +81,7 @@ const cardRepository = new PrismaCardRepository(prisma);
 const inventoryRepository = new PrismaInventoryRepository(prisma);
 const priceSnapshotRepository = new PrismaPriceSnapshotRepository(prisma);
 const deckRepository = new PrismaDeckRepository(prisma);
+const matchRepository = new PrismaMatchRepository(prisma);
 const wishlistRepository = new PrismaWishlistRepository(prisma);
 const preconDeckRepository = new PrismaPreconDeckRepository(prisma);
 export const userRepository = new PrismaUserRepository(prisma);
@@ -146,6 +155,12 @@ const getPreconDiffUseCase = new GetPreconDiffUseCase(
 );
 const getDeckTokensUseCase = new GetDeckTokensUseCase(deckRepository, cardRepository, catalogService);
 
+const createMatchUseCase = new CreateMatchUseCase(deckRepository, matchRepository, cardRepository, userRepository);
+const joinMatchUseCase = new JoinMatchUseCase(deckRepository, matchRepository, cardRepository, userRepository);
+const startMatchUseCase = new StartMatchUseCase(matchRepository, cardRepository, userRepository);
+const getMatchStateUseCase = new GetMatchStateUseCase(matchRepository, cardRepository, userRepository);
+const applyMatchActionUseCase = new ApplyMatchActionUseCase(matchRepository, cardRepository, userRepository);
+
 export const syncDailyPricesUseCase = new SyncDailyPricesUseCase(
   cardRepository,
   priceSnapshotRepository,
@@ -202,6 +217,14 @@ export const preconDeckController = new PreconDeckController(
   searchPreconDecksUseCase,
   getPreconDeckDetailUseCase,
   importPreconDeckUseCase,
+);
+
+export const matchController = new MatchController(
+  createMatchUseCase,
+  joinMatchUseCase,
+  startMatchUseCase,
+  getMatchStateUseCase,
+  applyMatchActionUseCase,
 );
 
 export const adminController = new AdminController(syncDailyPricesUseCase);
