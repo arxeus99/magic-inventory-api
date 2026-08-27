@@ -32,9 +32,11 @@ export class ListInventoryUseCase {
     if (items.length === 0) return { items: [], total };
 
     const cardIds = [...new Set(items.map((i) => i.cardId))];
-    const cards = await Promise.all(cardIds.map((id) => this.cardRepository.findById(id)));
-    const cardsById = new Map(cardIds.map((id, idx) => [id, cards[idx]]));
-    const pricesByCardId = await this.priceSnapshotRepository.findLatestByCardIds(cardIds);
+    const [cards, pricesByCardId] = await Promise.all([
+      this.cardRepository.findByIds(cardIds),
+      this.priceSnapshotRepository.findLatestByCardIds(cardIds),
+    ]);
+    const cardsById = new Map(cards.map((c) => [c.id, c]));
 
     const views = items.map((item) => ({
       item,
