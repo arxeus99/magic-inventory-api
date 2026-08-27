@@ -11,7 +11,7 @@ function toLegalities(value: Prisma.JsonValue): Legalities {
   return {};
 }
 
-function toDomain(row: PrismaCardRow): Card {
+export function cardRowToDomain(row: PrismaCardRow): Card {
   if (!isRarity(row.rarity)) {
     throw new Error(`Rareza inválida en base de datos para carta ${row.id}: ${row.rarity}`);
   }
@@ -45,13 +45,13 @@ export class PrismaCardRepository implements CardRepository {
 
   async findById(id: string): Promise<Card | null> {
     const row = await this.prisma.card.findUnique({ where: { id } });
-    return row ? toDomain(row) : null;
+    return row ? cardRowToDomain(row) : null;
   }
 
   async findByIds(ids: string[]): Promise<Card[]> {
     if (ids.length === 0) return [];
     const rows = await this.prisma.card.findMany({ where: { id: { in: ids } } });
-    return rows.map(toDomain);
+    return rows.map(cardRowToDomain);
   }
 
   async findByNameExact(name: string, setCode?: string): Promise<Card | null> {
@@ -62,7 +62,7 @@ export class PrismaCardRepository implements CardRepository {
       },
       orderBy: { releasedAt: "desc" },
     });
-    return row ? toDomain(row) : null;
+    return row ? cardRowToDomain(row) : null;
   }
 
   async findCandidatesByName(namePrefix: string, limit = 10): Promise<Card[]> {
@@ -71,7 +71,7 @@ export class PrismaCardRepository implements CardRepository {
       take: limit,
       orderBy: { name: "asc" },
     });
-    return rows.map(toDomain);
+    return rows.map(cardRowToDomain);
   }
 
   async search(filter: CardSearchFilter): Promise<Card[]> {
@@ -86,7 +86,7 @@ export class PrismaCardRepository implements CardRepository {
       skip: filter.offset ?? 0,
       orderBy: { name: "asc" },
     });
-    return rows.map(toDomain);
+    return rows.map(cardRowToDomain);
   }
 
   async upsert(card: Card): Promise<void> {

@@ -33,32 +33,33 @@ model User {
 // Catálogo local de cartas, cacheado/sincronizado desde Scryfall.
 // El id es el mismo UUID que usa Scryfall para esa impresión (printing) exacta.
 model Card {
-  id               String   @id
-  oracleId         String
-  name             String
-  setCode          String
-  setName          String
-  collectorNumber  String
-  rarity           String
-  colors           String[]
-  colorIdentity    String[]
-  manaCost         String?
-  cmc              Float    @default(0)
-  typeLine         String
-  oracleText       String?
-  imageSmall       String?
-  imageNormal      String?
-  imageArtCrop     String?
-  lang             String   @default("en")
-  releasedAt       DateTime?
-  legalities       Json     @default("{}")
-  lastSyncedAt     DateTime @updatedAt
+  id              String    @id
+  oracleId        String
+  name            String
+  setCode         String
+  setName         String
+  collectorNumber String
+  rarity          String
+  colors          String[]
+  colorIdentity   String[]
+  manaCost        String?
+  cmc             Float     @default(0)
+  typeLine        String
+  oracleText      String?
+  imageSmall      String?
+  imageNormal     String?
+  imageArtCrop    String?
+  lang            String    @default("en")
+  releasedAt      DateTime?
+  legalities      Json      @default("{}")
+  lastSyncedAt    DateTime  @updatedAt
 
   priceSnapshots   PriceSnapshot[]
   inventoryItems   InventoryItem[]
   wishlistItems    WishlistItem[]
   deckCards        DeckCard[]
   commanderOfDecks Deck[]          @relation("DeckCommander")
+  coverOfDecks     Deck[]          @relation("DeckCover")
 
   @@index([name])
   @@index([oracleId])
@@ -133,18 +134,28 @@ model WishlistItem {
 // Una baraja. El formato determina qué reglas aplica DeckValidationService
 // (ver apps/api: src/domain/deck/DeckValidationService.ts).
 model Deck {
-  id              String     @id @default(cuid())
-  userId          String
-  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  name            String
-  format          String
-  commanderCardId String?
-  commanderCard   Card?      @relation("DeckCommander", fields: [commanderCardId], references: [id])
-  cards           DeckCard[]
-  createdAt       DateTime   @default(now())
-  updatedAt       DateTime   @updatedAt
+  id                 String      @id @default(cuid())
+  userId             String
+  user               User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name               String
+  format             String
+  commanderCardId    String?
+  commanderCard      Card?       @relation("DeckCommander", fields: [commanderCardId], references: [id])
+  // Portada opcional para mazos que no son de Commander (que ya usan la imagen
+  // del comandante como portada natural).
+  coverCardId        String?
+  coverCard          Card?       @relation("DeckCover", fields: [coverCardId], references: [id])
+  // Si el mazo viene de importar un precon, de qué precon exactamente — permite
+  // comparar más tarde el mazo actual contra la lista original (ver
+  // GetPreconDiffUseCase). Null si el mazo se creó vacío.
+  sourcePreconDeckId String?
+  sourcePreconDeck   PreconDeck? @relation(fields: [sourcePreconDeckId], references: [id], onDelete: SetNull)
+  cards              DeckCard[]
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
 
   @@index([userId])
+  @@index([sourcePreconDeckId])
 }
 
 // Una entrada de mazo: una carta concreta (impresión) y cuántas copias.
@@ -165,12 +176,13 @@ model DeckCard {
 // El índice (metadata) se sincroniza entero una vez; las cartas de cada mazo se
 // traen bajo demanda la primera vez que alguien lo abre (ver PreconDeckCatalogService).
 model PreconDeck {
-  id          String           @id @default(cuid())
-  mtgjsonCode String           @unique
-  name        String
-  setCode     String
-  releaseDate DateTime?
-  cards       PreconDeckCard[]
+  id           String           @id @default(cuid())
+  mtgjsonCode  String           @unique
+  name         String
+  setCode      String
+  releaseDate  DateTime?
+  cards        PreconDeckCard[]
+  sourcedDecks Deck[]
 
   @@index([name])
 }

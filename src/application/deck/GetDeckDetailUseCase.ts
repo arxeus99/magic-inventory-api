@@ -21,6 +21,7 @@ export interface DeckCardView {
 export interface DeckDetail {
   deck: Deck;
   commander: DeckCardView | null;
+  coverCard: Card | null;
   entries: DeckCardView[];
   validation: DeckValidationResult;
   totalValueUsd: number | null;
@@ -42,7 +43,11 @@ export class GetDeckDetailUseCase {
       throw new NotFoundError(`No se encontró el mazo ${deckId}`);
     }
 
-    const allCardIds = [...deck.entries.map((e) => e.cardId), ...(deck.commanderCardId ? [deck.commanderCardId] : [])];
+    const allCardIds = [
+      ...deck.entries.map((e) => e.cardId),
+      ...(deck.commanderCardId ? [deck.commanderCardId] : []),
+      ...(deck.coverCardId ? [deck.coverCardId] : []),
+    ];
     const uniqueCardIds = [...new Set(allCardIds)];
     const cards = await this.cardRepository.findByIds(uniqueCardIds);
     const cardsById = new Map(cards.map((c) => [c.id, c]));
@@ -69,6 +74,7 @@ export class GetDeckDetailUseCase {
 
     const entries = deck.entries.map((e) => toView(e.cardId, e.quantity));
     const commander = deck.commanderCardId ? toView(deck.commanderCardId, 1) : null;
+    const coverCard = deck.coverCardId ? (cardsById.get(deck.coverCardId) ?? null) : null;
 
     const validation = this.deckValidationService.validate(deck, cardsById);
 
@@ -90,6 +96,7 @@ export class GetDeckDetailUseCase {
     return {
       deck,
       commander,
+      coverCard,
       entries,
       validation,
       totalValueUsd: hasAnyUsdPrice ? totalUsd.amount : null,

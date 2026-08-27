@@ -54,6 +54,8 @@ export class ImportPreconDeckUseCase {
       name: input.deckName?.trim() || full.name,
       format: "commander",
       commanderCardId: null,
+      coverCardId: null,
+      sourcePreconDeckId: precon.id!,
       entries: [],
     });
 

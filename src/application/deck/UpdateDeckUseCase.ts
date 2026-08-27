@@ -9,6 +9,8 @@ export interface UpdateDeckInput {
   name?: string;
   /** undefined = no tocar, null = quitar comandante, string = fijar comandante */
   commanderCardId?: string | null;
+  /** undefined = no tocar, null = quitar portada, string = fijar portada */
+  coverCardId?: string | null;
 }
 
 export class UpdateDeckUseCase {
@@ -39,6 +41,18 @@ export class UpdateDeckUseCase {
           throw new NotFoundError(`No se encontró la carta ${input.commanderCardId}`);
         }
         deck.setCommander(card.id);
+      }
+    }
+
+    if (input.coverCardId !== undefined) {
+      if (input.coverCardId === null) {
+        deck.setCoverCard(null);
+      } else {
+        const card = await this.catalogService.getOrFetchById(input.coverCardId);
+        if (!card) {
+          throw new NotFoundError(`No se encontró la carta ${input.coverCardId}`);
+        }
+        deck.setCoverCard(card.id);
       }
     }
 

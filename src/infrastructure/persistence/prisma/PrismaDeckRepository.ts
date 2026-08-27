@@ -1,9 +1,20 @@
-import { Deck as PrismaDeckRow, DeckCard as PrismaDeckCardRow, PrismaClient } from "@prisma/client";
+import {
+  Card as PrismaCardRow,
+  Deck as PrismaDeckRow,
+  DeckCard as PrismaDeckCardRow,
+  PrismaClient,
+} from "@prisma/client";
 import { Deck } from "../../../domain/deck/Deck";
 import { isDeckFormat } from "../../../domain/deck/DeckFormat";
 import { DeckRepository, DeckSummary } from "../../../domain/deck/DeckRepository";
+import { cardRowToDomain } from "./PrismaCardRepository";
 
 type DeckRowWithCards = PrismaDeckRow & { cards: PrismaDeckCardRow[] };
+type DeckRowWithCardRefs = PrismaDeckRow & {
+  cards: PrismaDeckCardRow[];
+  commanderCard: PrismaCardRow | null;
+  coverCard: PrismaCardRow | null;
+};
 
 function toDomain(row: DeckRowWithCards): Deck {
   if (!isDeckFormat(row.format)) {
@@ -15,6 +26,8 @@ function toDomain(row: DeckRowWithCards): Deck {
     name: row.name,
     format: row.format,
     commanderCardId: row.commanderCardId,
+    coverCardId: row.coverCardId,
+    sourcePreconDeckId: row.sourcePreconDeckId,
     entries: row.cards.map((c) => ({ cardId: c.cardId, quantity: c.quantity })),
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
@@ -30,11 +43,11 @@ export class PrismaDeckRepository implements DeckRepository {
   }
 
   async list(userId: string): Promise<DeckSummary[]> {
-    const rows = await this.prisma.deck.findMany({
+    const rows = (await this.prisma.deck.findMany({
       where: { userId },
-      include: { cards: true },
+      include: { cards: true, commanderCard: true, coverCard: true },
       orderBy: { updatedAt: "desc" },
-    });
+    })) as DeckRowWithCardRefs[];
     return rows.map((row) => {
       if (!isDeckFormat(row.format)) {
         throw new Error(`Formato de mazo inválido en base de datos: ${row.format}`);
@@ -45,6 +58,8 @@ export class PrismaDeckRepository implements DeckRepository {
         format: row.format,
         cardCount: row.cards.reduce((sum, c) => sum + c.quantity, 0) + (row.commanderCardId ? 1 : 0),
         hasCommander: Boolean(row.commanderCardId),
+        commanderCard: row.commanderCard ? cardRowToDomain(row.commanderCard) : null,
+        coverCard: row.coverCard ? cardRowToDomain(row.coverCard) : null,
       };
     });
   }
@@ -59,6 +74,8 @@ export class PrismaDeckRepository implements DeckRepository {
           name: props.name,
           format: props.format,
           commanderCardId: props.commanderCardId,
+          coverCardId: props.coverCardId,
+          sourcePreconDeckId: props.sourcePreconDeckId,
           cards: { create: props.entries.map((e) => ({ cardId: e.cardId, quantity: e.quantity })) },
         },
         include: { cards: true },
@@ -70,7 +87,12 @@ export class PrismaDeckRepository implements DeckRepository {
     const row = await this.prisma.$transaction(async (tx) => {
       await tx.deck.update({
         where: { id: deckId },
-        data: { name: props.name, format: props.format, commanderCardId: props.commanderCardId },
+        data: {
+          name: props.name,
+          format: props.format,
+          commanderCardId: props.commanderCardId,
+          coverCardId: props.coverCardId,
+        },
       });
       // Reemplazamos todas las entradas en vez de diffear — más simple y suficientemente
       // rápido para el volumen de un mazo personal (decenas de cartas).

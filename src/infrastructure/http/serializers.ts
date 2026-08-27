@@ -9,6 +9,7 @@ import { PriceSnapshot } from "../../domain/pricing/PriceSnapshot";
 import { WishlistItem } from "../../domain/wishlist/WishlistItem";
 import { InventoryItemView } from "../../application/inventory/ListInventoryUseCase";
 import { WishlistItemView } from "../../application/wishlist/ListWishlistUseCase";
+import { PreconDiffResult } from "../../application/precon/GetPreconDiffUseCase";
 
 export function serializeUser(user: User, isAdmin: boolean) {
   return {
@@ -111,6 +112,8 @@ export function serializeDeckSummary(summary: DeckSummary) {
     format: summary.format,
     cardCount: summary.cardCount,
     hasCommander: summary.hasCommander,
+    commanderCard: summary.commanderCard ? serializeCard(summary.commanderCard) : null,
+    coverCard: summary.coverCard ? serializeCard(summary.coverCard) : null,
   };
 }
 
@@ -120,6 +123,8 @@ export function serializeDeck(deck: Deck) {
     name: deck.name,
     format: deck.format,
     commanderCardId: deck.commanderCardId,
+    coverCardId: deck.coverCardId,
+    sourcePreconDeckId: deck.sourcePreconDeckId,
   };
 }
 
@@ -137,6 +142,7 @@ export function serializeDeckDetail(detail: DeckDetail) {
   return {
     deck: serializeDeck(detail.deck),
     commander: detail.commander ? serializeDeckCardView(detail.commander) : null,
+    coverCard: detail.coverCard ? serializeCard(detail.coverCard) : null,
     entries: detail.entries.map(serializeDeckCardView),
     validation: detail.validation,
     totalValueUsd: detail.totalValueUsd,
@@ -150,6 +156,15 @@ export function serializePreconDeckSummary(deck: PreconDeck) {
     name: deck.name,
     setCode: deck.setCode,
     releaseDate: deck.releaseDate,
+  };
+}
+
+export function serializePreconDiff(result: PreconDiffResult) {
+  return {
+    preconDeckId: result.preconDeckId,
+    preconDeckName: result.preconDeckName,
+    missing: result.missing,
+    extra: result.extra,
   };
 }
 

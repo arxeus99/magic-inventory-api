@@ -60,6 +60,7 @@ import { AdminUserController } from "./infrastructure/http/controllers/AdminUser
 import { AuthController } from "./infrastructure/http/controllers/AuthController";
 import { CardController } from "./infrastructure/http/controllers/CardController";
 import { DeckController } from "./infrastructure/http/controllers/DeckController";
+import { GetPreconDiffUseCase } from "./application/precon/GetPreconDiffUseCase";
 import { InventoryController } from "./infrastructure/http/controllers/InventoryController";
 import { PreconDeckController } from "./infrastructure/http/controllers/PreconDeckController";
 import { WishlistController } from "./infrastructure/http/controllers/WishlistController";
@@ -101,7 +102,7 @@ const removeInventoryItemUseCase = new RemoveInventoryItemUseCase(inventoryRepos
 const getInventoryValueUseCase = new GetInventoryValueUseCase(inventoryRepository, priceSnapshotRepository);
 const listInventorySetsUseCase = new ListInventorySetsUseCase(inventoryRepository);
 
-const createDeckUseCase = new CreateDeckUseCase(deckRepository);
+const createDeckUseCase = new CreateDeckUseCase(deckRepository, catalogService);
 const listDecksUseCase = new ListDecksUseCase(deckRepository);
 const getDeckDetailUseCase = new GetDeckDetailUseCase(
   deckRepository,
@@ -134,6 +135,12 @@ const importPreconDeckUseCase = new ImportPreconDeckUseCase(
   deckRepository,
   catalogService,
   inventoryRepository,
+);
+const getPreconDiffUseCase = new GetPreconDiffUseCase(
+  deckRepository,
+  preconDeckRepository,
+  preconDeckCatalogService,
+  cardRepository,
 );
 
 export const syncDailyPricesUseCase = new SyncDailyPricesUseCase(
@@ -173,6 +180,7 @@ export const deckController = new DeckController(
   addCardToDeckUseCase,
   setDeckCardQuantityUseCase,
   removeCardFromDeckUseCase,
+  getPreconDiffUseCase,
 );
 
 export const wishlistController = new WishlistController(

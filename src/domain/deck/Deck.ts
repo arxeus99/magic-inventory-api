@@ -11,6 +11,8 @@ export interface DeckProps {
   name: string;
   format: DeckFormat;
   commanderCardId: string | null;
+  coverCardId: string | null;
+  sourcePreconDeckId: string | null;
   entries: DeckEntry[];
   createdAt?: Date;
   updatedAt?: Date;
@@ -55,6 +57,14 @@ export class Deck {
     return this.props.commanderCardId;
   }
 
+  get coverCardId(): string | null {
+    return this.props.coverCardId;
+  }
+
+  get sourcePreconDeckId(): string | null {
+    return this.props.sourcePreconDeckId;
+  }
+
   get entries(): DeckEntry[] {
     return this.props.entries.map((e) => ({ ...e }));
   }
@@ -71,6 +81,11 @@ export class Deck {
       throw new Error("Solo los mazos de Commander pueden tener un comandante");
     }
     this.props.commanderCardId = cardId;
+  }
+
+  /** Portada opcional del mazo (pensada para mazos que no son de Commander). */
+  setCoverCard(cardId: string | null): void {
+    this.props.coverCardId = cardId;
   }
 
   addCard(cardId: string, quantity: number): void {

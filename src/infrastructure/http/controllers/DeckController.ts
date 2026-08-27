@@ -8,18 +8,21 @@ import { ListDecksUseCase } from "../../../application/deck/ListDecksUseCase";
 import { RemoveCardFromDeckUseCase } from "../../../application/deck/RemoveCardFromDeckUseCase";
 import { SetDeckCardQuantityUseCase } from "../../../application/deck/SetDeckCardQuantityUseCase";
 import { UpdateDeckUseCase } from "../../../application/deck/UpdateDeckUseCase";
+import { GetPreconDiffUseCase } from "../../../application/precon/GetPreconDiffUseCase";
 import { DECK_FORMATS } from "../../../domain/deck/DeckFormat";
 import { parseOrThrow } from "../../../shared/utils/validate";
-import { serializeDeck, serializeDeckDetail, serializeDeckSummary } from "../serializers";
+import { serializeDeck, serializeDeckDetail, serializeDeckSummary, serializePreconDiff } from "../serializers";
 
 const createSchema = z.object({
   name: z.string().min(1),
   format: z.enum(DECK_FORMATS),
+  coverCardId: z.string().min(1).optional(),
 });
 
 const updateSchema = z.object({
   name: z.string().min(1).optional(),
   commanderCardId: z.string().min(1).nullable().optional(),
+  coverCardId: z.string().min(1).nullable().optional(),
 });
 
 const addCardSchema = z.object({
@@ -41,6 +44,7 @@ export class DeckController {
     private readonly addCardToDeckUseCase: AddCardToDeckUseCase,
     private readonly setDeckCardQuantityUseCase: SetDeckCardQuantityUseCase,
     private readonly removeCardFromDeckUseCase: RemoveCardFromDeckUseCase,
+    private readonly getPreconDiffUseCase: GetPreconDiffUseCase,
   ) {}
 
   create = async (req: Request, res: Response): Promise<void> => {
@@ -93,5 +97,10 @@ export class DeckController {
     await this.removeCardFromDeckUseCase.execute(req.params.id, req.params.cardId, req.userId!);
     const detail = await this.getDeckDetailUseCase.execute(req.params.id, req.userId!);
     res.json(serializeDeckDetail(detail));
+  };
+
+  getPreconDiff = async (req: Request, res: Response): Promise<void> => {
+    const result = await this.getPreconDiffUseCase.execute(req.params.id, req.userId!);
+    res.json(serializePreconDiff(result));
   };
 }

@@ -1,3 +1,4 @@
+import { Card } from "../catalog/Card";
 import { Deck } from "./Deck";
 
 export interface DeckSummary {
@@ -6,6 +7,8 @@ export interface DeckSummary {
   format: Deck["format"];
   cardCount: number;
   hasCommander: boolean;
+  commanderCard: Card | null;
+  coverCard: Card | null;
 }
 
 export interface DeckRepository {
