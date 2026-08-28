@@ -165,7 +165,7 @@ export const applyMatchActionUseCase = new ApplyMatchActionUseCase(matchReposito
 const peekLibraryTopUseCase = new PeekLibraryTopUseCase(matchRepository, cardRepository);
 // `attach(io)` se llama en index.ts una vez levantado el servidor de sockets (necesita
 // el mismo servidor HTTP que ya usa Express, que todavía no existe en este módulo).
-export const matchBroadcaster = new MatchBroadcaster(getMatchStateUseCase);
+export const matchBroadcaster = new MatchBroadcaster(matchRepository, cardRepository, userRepository);
 
 export const syncDailyPricesUseCase = new SyncDailyPricesUseCase(
   cardRepository,

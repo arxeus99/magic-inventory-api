@@ -76,8 +76,8 @@ export function createSocketServer(
         return;
       }
       try {
-        await applyMatchActionUseCase.execute({ matchId, userId, action: parsed.data });
-        await broadcaster.broadcastMatchState(matchId);
+        const { match } = await applyMatchActionUseCase.execute({ matchId, userId, action: parsed.data });
+        await broadcaster.broadcastMatch(match);
       } catch (err) {
         socket.emit("match:error", { message: errorMessage(err) });
       }

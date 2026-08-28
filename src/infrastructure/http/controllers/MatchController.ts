@@ -64,13 +64,13 @@ export class MatchController {
 
   applyAction = async (req: Request, res: Response): Promise<void> => {
     const input = parseOrThrow(actionBodySchema, req.body);
-    const view = await this.applyMatchActionUseCase.execute({
+    const { match, view } = await this.applyMatchActionUseCase.execute({
       matchId: req.params.id,
       userId: req.userId!,
       action: input.action,
     });
     res.json({ match: serializeMatchView(view) });
-    void this.matchBroadcaster.broadcastMatchState(view.id);
+    void this.matchBroadcaster.broadcastMatch(match);
   };
 
   peekLibrary = async (req: Request, res: Response): Promise<void> => {

@@ -1,6 +1,5 @@
 import { Card } from "../../domain/catalog/Card";
 import { CardRepository } from "../../domain/catalog/CardRepository";
-import { User } from "../../domain/auth/User";
 import { UserRepository } from "../../domain/auth/UserRepository";
 import { Match, MatchFormat, MatchStatus } from "../../domain/match/Match";
 import { MatchCardInstance, ZoneName } from "../../domain/match/MatchPlayerState";
@@ -85,22 +84,28 @@ function collectCardIds(match: Match, viewerUserId: string): string[] {
   return [...ids];
 }
 
-/** Ensambla la vista de la partida para `viewerUserId`, hidratando cartas y nombres de usuario. */
-export async function assembleMatchView(
+/** Todas las cartas que hay en juego en la partida entera (todas las zonas de todos los
+ * jugadores, incluida cada mano) — usarlo internamente para hidratar de una sola vez no
+ * es una filtración: la redacción por espectador pasa por `buildMatchView`, esto solo
+ * evita pedir el catálogo repetidamente por jugador. */
+function collectAllCardIds(match: Match): string[] {
+  const ids = new Set<string>();
+  for (const player of match.players) {
+    for (const zone of Object.keys(player.state.zones) as ZoneName[]) {
+      if (zone === "library") continue; // el mazo nunca se hidrata, ni siquiera internamente hace falta
+      player.state.zones[zone].forEach((i) => ids.add(i.cardId));
+    }
+  }
+  return [...ids];
+}
+
+/** Construcción pura (sin I/O) de la vista para `viewerUserId` a partir de datos ya cargados. */
+export function buildMatchView(
   match: Match,
   viewerUserId: string,
-  cardRepository: CardRepository,
-  userRepository: UserRepository,
-): Promise<MatchView> {
-  const cardIds = collectCardIds(match, viewerUserId);
-  const cards = await cardRepository.findByIds(cardIds);
-  const cardsById = new Map(cards.map((c) => [c.id, c]));
-
-  const users = await Promise.all(match.players.map((p) => userRepository.findById(p.userId)));
-  const usernamesByUserId = new Map(
-    users.filter((u): u is User => u !== null).map((u) => [u.id as string, u.username]),
-  );
-
+  cardsById: Map<string, Card>,
+  usernamesByUserId: Map<string, string>,
+): MatchView {
   return {
     id: match.id as string,
     code: match.code,
@@ -129,4 +134,45 @@ export async function assembleMatchView(
       };
     }),
   };
+}
+
+/** Ensambla la vista de la partida para UN jugador (los casos de uso que responden a una sola petición). */
+export async function assembleMatchView(
+  match: Match,
+  viewerUserId: string,
+  cardRepository: CardRepository,
+  userRepository: UserRepository,
+): Promise<MatchView> {
+  const [cards, users] = await Promise.all([
+    cardRepository.findByIds(collectCardIds(match, viewerUserId)),
+    userRepository.findByIds(match.players.map((p) => p.userId)),
+  ]);
+  const cardsById = new Map(cards.map((c) => [c.id, c]));
+  const usernamesByUserId = new Map(users.map((u) => [u.id as string, u.username]));
+  return buildMatchView(match, viewerUserId, cardsById, usernamesByUserId);
+}
+
+/**
+ * Ensambla la vista de CADA jugador de la partida en un solo pase — usado por el
+ * broadcaster tras cualquier cambio: sin esto, avisar a N jugadores conectados costaba
+ * N vueltas completas a la base de datos (una partida ida y vuelta por cada uno); así
+ * son solo 2 (cartas + usuarios), sin importar cuánta gente esté conectada.
+ */
+export async function assembleAllMatchViews(
+  match: Match,
+  cardRepository: CardRepository,
+  userRepository: UserRepository,
+): Promise<Map<string, MatchView>> {
+  const [cards, users] = await Promise.all([
+    cardRepository.findByIds(collectAllCardIds(match)),
+    userRepository.findByIds(match.players.map((p) => p.userId)),
+  ]);
+  const cardsById = new Map(cards.map((c) => [c.id, c]));
+  const usernamesByUserId = new Map(users.map((u) => [u.id as string, u.username]));
+
+  const viewsByUserId = new Map<string, MatchView>();
+  for (const player of match.players) {
+    viewsByUserId.set(player.userId, buildMatchView(match, player.userId, cardsById, usernamesByUserId));
+  }
+  return viewsByUserId;
 }

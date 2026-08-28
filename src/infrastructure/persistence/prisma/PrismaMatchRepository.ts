@@ -77,19 +77,19 @@ export class PrismaMatchRepository implements MatchRepository {
 
     const matchId = props.id;
     const row = await this.prisma.$transaction(async (tx) => {
-      await tx.match.update({ where: { id: matchId }, data: { status: props.status } });
       // Los jugadores solo se añaden (nunca se quitan/reemplazan), así que basta con
       // crear los nuevos (sin `id` todavía) y actualizar el estado de los existentes.
-      for (const player of props.players) {
-        const state = player.state as unknown as Prisma.InputJsonValue;
-        if (player.id) {
-          await tx.matchPlayer.update({ where: { id: player.id }, data: { state } });
-        } else {
-          await tx.matchPlayer.create({
-            data: { matchId, userId: player.userId, deckId: player.deckId, seat: player.seat, state },
-          });
-        }
-      }
+      await Promise.all([
+        tx.match.update({ where: { id: matchId }, data: { status: props.status } }),
+        ...props.players.map((player) => {
+          const state = player.state as unknown as Prisma.InputJsonValue;
+          return player.id
+            ? tx.matchPlayer.update({ where: { id: player.id }, data: { state } })
+            : tx.matchPlayer.create({
+                data: { matchId, userId: player.userId, deckId: player.deckId, seat: player.seat, state },
+              });
+        }),
+      ]);
       return tx.match.findUniqueOrThrow({ where: { id: matchId }, include: { players: true } });
     });
 
