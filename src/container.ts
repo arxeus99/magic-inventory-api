@@ -72,6 +72,7 @@ import { GetPreconDiffUseCase } from "./application/precon/GetPreconDiffUseCase"
 import { GetDeckTokensUseCase } from "./application/deck/GetDeckTokensUseCase";
 import { InventoryController } from "./infrastructure/http/controllers/InventoryController";
 import { MatchController } from "./infrastructure/http/controllers/MatchController";
+import { MatchBroadcaster } from "./infrastructure/realtime/MatchBroadcaster";
 import { PreconDeckController } from "./infrastructure/http/controllers/PreconDeckController";
 import { WishlistController } from "./infrastructure/http/controllers/WishlistController";
 
@@ -158,8 +159,11 @@ const getDeckTokensUseCase = new GetDeckTokensUseCase(deckRepository, cardReposi
 const createMatchUseCase = new CreateMatchUseCase(deckRepository, matchRepository, cardRepository, userRepository);
 const joinMatchUseCase = new JoinMatchUseCase(deckRepository, matchRepository, cardRepository, userRepository);
 const startMatchUseCase = new StartMatchUseCase(matchRepository, cardRepository, userRepository);
-const getMatchStateUseCase = new GetMatchStateUseCase(matchRepository, cardRepository, userRepository);
-const applyMatchActionUseCase = new ApplyMatchActionUseCase(matchRepository, cardRepository, userRepository);
+export const getMatchStateUseCase = new GetMatchStateUseCase(matchRepository, cardRepository, userRepository);
+export const applyMatchActionUseCase = new ApplyMatchActionUseCase(matchRepository, cardRepository, userRepository);
+// `attach(io)` se llama en index.ts una vez levantado el servidor de sockets (necesita
+// el mismo servidor HTTP que ya usa Express, que todavía no existe en este módulo).
+export const matchBroadcaster = new MatchBroadcaster(getMatchStateUseCase);
 
 export const syncDailyPricesUseCase = new SyncDailyPricesUseCase(
   cardRepository,
@@ -225,6 +229,7 @@ export const matchController = new MatchController(
   startMatchUseCase,
   getMatchStateUseCase,
   applyMatchActionUseCase,
+  matchBroadcaster,
 );
 
 export const adminController = new AdminController(syncDailyPricesUseCase);
