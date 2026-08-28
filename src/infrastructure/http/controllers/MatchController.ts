@@ -4,11 +4,12 @@ import { ApplyMatchActionUseCase } from "../../../application/match/ApplyMatchAc
 import { CreateMatchUseCase } from "../../../application/match/CreateMatchUseCase";
 import { GetMatchStateUseCase } from "../../../application/match/GetMatchStateUseCase";
 import { JoinMatchUseCase } from "../../../application/match/JoinMatchUseCase";
+import { PeekLibraryTopUseCase } from "../../../application/match/PeekLibraryTopUseCase";
 import { StartMatchUseCase } from "../../../application/match/StartMatchUseCase";
 import { MatchBroadcaster } from "../../realtime/MatchBroadcaster";
 import { matchActionSchema } from "../../../shared/validation/matchActionSchema";
 import { parseOrThrow } from "../../../shared/utils/validate";
-import { serializeMatchView } from "../serializers";
+import { serializeMatchCardInstance, serializeMatchView } from "../serializers";
 
 const createSchema = z.object({
   deckId: z.string().min(1),
@@ -21,6 +22,10 @@ const joinSchema = z.object({
 
 const actionBodySchema = z.object({ action: matchActionSchema });
 
+const peekQuerySchema = z.object({
+  count: z.coerce.number().int().positive().max(50),
+});
+
 export class MatchController {
   constructor(
     private readonly createMatchUseCase: CreateMatchUseCase,
@@ -28,6 +33,7 @@ export class MatchController {
     private readonly startMatchUseCase: StartMatchUseCase,
     private readonly getMatchStateUseCase: GetMatchStateUseCase,
     private readonly applyMatchActionUseCase: ApplyMatchActionUseCase,
+    private readonly peekLibraryTopUseCase: PeekLibraryTopUseCase,
     private readonly matchBroadcaster: MatchBroadcaster,
   ) {}
 
@@ -65,5 +71,15 @@ export class MatchController {
     });
     res.json({ match: serializeMatchView(view) });
     void this.matchBroadcaster.broadcastMatchState(view.id);
+  };
+
+  peekLibrary = async (req: Request, res: Response): Promise<void> => {
+    const input = parseOrThrow(peekQuerySchema, req.query);
+    const cards = await this.peekLibraryTopUseCase.execute({
+      matchId: req.params.id,
+      userId: req.userId!,
+      count: input.count,
+    });
+    res.json({ cards: cards.map(serializeMatchCardInstance) });
   };
 }

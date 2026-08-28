@@ -10,6 +10,7 @@ export function matchRoutes(controller: MatchController): Router {
   router.get("/:id", asyncHandler(controller.getState));
   router.post("/:id/start", asyncHandler(controller.start));
   router.post("/:id/actions", asyncHandler(controller.applyAction));
+  router.get("/:id/peek", asyncHandler(controller.peekLibrary));
 
   return router;
 }

@@ -57,6 +57,7 @@ import { SearchPreconDecksUseCase } from "./application/precon/SearchPreconDecks
 import { SyncDailyPricesUseCase } from "./application/pricing/SyncDailyPricesUseCase";
 
 import { ApplyMatchActionUseCase } from "./application/match/ApplyMatchActionUseCase";
+import { PeekLibraryTopUseCase } from "./application/match/PeekLibraryTopUseCase";
 import { CreateMatchUseCase } from "./application/match/CreateMatchUseCase";
 import { GetMatchStateUseCase } from "./application/match/GetMatchStateUseCase";
 import { JoinMatchUseCase } from "./application/match/JoinMatchUseCase";
@@ -161,6 +162,7 @@ const joinMatchUseCase = new JoinMatchUseCase(deckRepository, matchRepository, c
 const startMatchUseCase = new StartMatchUseCase(matchRepository, cardRepository, userRepository);
 export const getMatchStateUseCase = new GetMatchStateUseCase(matchRepository, cardRepository, userRepository);
 export const applyMatchActionUseCase = new ApplyMatchActionUseCase(matchRepository, cardRepository, userRepository);
+const peekLibraryTopUseCase = new PeekLibraryTopUseCase(matchRepository, cardRepository);
 // `attach(io)` se llama en index.ts una vez levantado el servidor de sockets (necesita
 // el mismo servidor HTTP que ya usa Express, que todavía no existe en este módulo).
 export const matchBroadcaster = new MatchBroadcaster(getMatchStateUseCase);
@@ -229,6 +231,7 @@ export const matchController = new MatchController(
   startMatchUseCase,
   getMatchStateUseCase,
   applyMatchActionUseCase,
+  peekLibraryTopUseCase,
   matchBroadcaster,
 );
 

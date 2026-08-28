@@ -28,6 +28,8 @@ export interface MatchPlayerView {
   username: string;
   seat: number;
   isSelf: boolean;
+  /** Solo se revela para isSelf — hace falta para pedir la lista de tokens del propio mazo. */
+  deckId: string | null;
   life: number;
   mulligans: number;
   commanderCastCount: number;
@@ -52,7 +54,7 @@ export interface MatchView {
 
 const PUBLIC_ZONES: ZoneName[] = ["battlefield", "graveyard", "exile", "command"];
 
-function hydrateZone(instances: MatchCardInstance[], cardsById: Map<string, Card>): MatchCardInstanceView[] {
+export function hydrateZone(instances: MatchCardInstance[], cardsById: Map<string, Card>): MatchCardInstanceView[] {
   const hydrated: MatchCardInstanceView[] = [];
   for (const instance of instances) {
     const card = cardsById.get(instance.cardId);
@@ -112,6 +114,7 @@ export async function assembleMatchView(
         username: usernamesByUserId.get(p.userId) ?? p.userId,
         seat: p.seat,
         isSelf,
+        deckId: isSelf ? p.deckId : null,
         life: p.state.life,
         mulligans: p.state.mulligans,
         commanderCastCount: p.state.commanderCastCount,

@@ -36,4 +36,5 @@ export const matchActionSchema = z.discriminatedUnion("type", [
     peekedIds: z.array(z.string().min(1)),
     decisions: z.record(z.enum(["top", "bottom", "graveyard"])),
   }),
+  z.object({ type: z.literal("createToken"), cardId: z.string().min(1) }),
 ]);

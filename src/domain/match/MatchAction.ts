@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { MatchCardInstance, MatchPlayerState, ZoneName } from "./MatchPlayerState";
 
 function shuffle<T>(items: T[]): T[] {
@@ -26,16 +27,18 @@ export type MatchAction =
   | { type: "nextTurn" }
   | { type: "adjustCounter"; instanceId: string; kind: "plusOne" | "generic"; delta: number }
   | { type: "reposition"; instanceId: string; x: number; y: number }
-  | { type: "resolveLookAtTop"; peekedIds: string[]; decisions: Record<string, "top" | "bottom" | "graveyard"> };
+  | { type: "resolveLookAtTop"; peekedIds: string[]; decisions: Record<string, "top" | "bottom" | "graveyard"> }
+  | { type: "createToken"; cardId: string };
 
 /**
  * Reducer puro sobre el estado de UN jugador. Puerto directo de `playtestReducer` del
  * frontend (magic-inventory-web/src/lib/playtest.ts): mismas reglas, misma forma de
  * estado, solo que aquí corre en el servidor (que es la autoridad) en vez del navegador.
- * A diferencia del frontend no incluye "playWithMana"/"createToken"/"reset": la
- * comprobación de maná ya está desactivada también en el cliente, crear tokens necesita
- * el catálogo de cartas (vive en el caso de uso, no en este reducer puro), y una partida
- * multijugador no se "reinicia" como el playtest en solitario.
+ * A diferencia del frontend no incluye "playWithMana"/"reset": la comprobación de maná
+ * ya está desactivada también en el cliente, y una partida multijugador no se
+ * "reinicia" como el playtest en solitario. "createToken" solo necesita el `cardId`
+ * (ya cacheado en el catálogo por GetDeckTokensUseCase antes de que el cliente pueda
+ * ofrecerlo), así que sí cabe aquí como acción pura.
  */
 export function applyMatchAction(state: MatchPlayerState, action: MatchAction): MatchPlayerState {
   switch (action.type) {
@@ -139,6 +142,19 @@ export function applyMatchAction(state: MatchPlayerState, action: MatchAction): 
           graveyard: [...state.zones.graveyard, ...toGraveyard],
         },
       };
+    }
+    case "createToken": {
+      const position = cascadePosition(state.zones.battlefield.length);
+      const token: MatchCardInstance = {
+        instanceId: randomUUID(),
+        cardId: action.cardId,
+        tapped: false,
+        plusOneCounters: 0,
+        genericCounters: 0,
+        x: position.x,
+        y: position.y,
+      };
+      return { ...state, zones: { ...state.zones, battlefield: [...state.zones.battlefield, token] } };
     }
     default:
       return state;

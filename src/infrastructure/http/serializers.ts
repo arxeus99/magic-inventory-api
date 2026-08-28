@@ -179,7 +179,7 @@ export function serializePreconDiff(result: PreconDiffResult) {
   };
 }
 
-function serializeMatchCardInstance(instance: MatchCardInstanceView) {
+export function serializeMatchCardInstance(instance: MatchCardInstanceView) {
   return {
     instanceId: instance.instanceId,
     card: serializeCard(instance.card),
@@ -197,6 +197,7 @@ function serializeMatchPlayerView(view: MatchPlayerView) {
     username: view.username,
     seat: view.seat,
     isSelf: view.isSelf,
+    deckId: view.deckId,
     life: view.life,
     mulligans: view.mulligans,
     commanderCastCount: view.commanderCastCount,
