@@ -68,25 +68,49 @@ export class CardCatalogService {
    * (`lang:any` hace que Scryfall compare también contra `printed_name`, no solo
    * el nombre en inglés) — así "Rayo" encuentra Lightning Bolt. Cachea cada
    * resultado localmente igual que el resto de flujos (cache-aside).
+   *
+   * Primero se prueba una coincidencia EXACTA de nombre (operador `!`): el orden de
+   * relevancia de Scryfall para texto libre puede enterrar el nombre exacto entre
+   * decenas de cartas que solo lo contienen como sustring (p.ej. buscar "Pantano" —
+   * la tierra básica Swamp en español— devuelve antes cartas como "Bog Witch" o
+   * "Bogstomper" cuyo nombre traducido contiene "pantano", dejando la básica en la
+   * posición ~46 de 52, muy por debajo de cualquier límite razonable). Si hay
+   * coincidencia exacta se antepone; el resto del hueco hasta `limit` se rellena con
+   * la búsqueda por texto libre de siempre.
    */
   async searchAndCache(query: string, limit = 8): Promise<Card[]> {
     const sanitized = query.replace(/["\\]/g, "").trim();
     if (!sanitized) return [];
 
-    try {
-      const result = await this.scryfallClient.search(`"${sanitized}" lang:any`);
-      const seenOracleIds = new Set<string>();
-      const cards: Card[] = [];
-      for (const raw of result.data) {
+    const seenOracleIds = new Set<string>();
+    const cards: Card[] = [];
+
+    const addFrom = async (rawCards: ScryfallCard[]) => {
+      for (const raw of rawCards) {
         if (cards.length >= limit) break;
         const dedupeKey = raw.oracle_id ?? raw.id;
         if (seenOracleIds.has(dedupeKey)) continue;
         seenOracleIds.add(dedupeKey);
         cards.push(await this.cache(raw));
       }
-      return cards;
+    };
+
+    try {
+      const exact = await this.scryfallClient.search(`!"${sanitized}" lang:any`);
+      await addFrom(exact.data);
     } catch {
-      return [];
+      // Sin coincidencia exacta — seguimos con la búsqueda por texto libre.
     }
+
+    if (cards.length < limit) {
+      try {
+        const broad = await this.scryfallClient.search(`"${sanitized}" lang:any`);
+        await addFrom(broad.data);
+      } catch {
+        // Sin resultados de texto libre — si hubo coincidencia exacta, se devuelve igual.
+      }
+    }
+
+    return cards;
   }
 }
