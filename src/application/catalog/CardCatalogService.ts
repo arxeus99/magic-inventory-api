@@ -74,11 +74,14 @@ export class CardCatalogService {
    * decenas de cartas que solo lo contienen como sustring (p.ej. buscar "Pantano" —
    * la tierra básica Swamp en español— devuelve antes cartas como "Bog Witch" o
    * "Bogstomper" cuyo nombre traducido contiene "pantano", dejando la básica en la
-   * posición ~46 de 52, muy por debajo de cualquier límite razonable). Si hay
-   * coincidencia exacta se antepone; el resto del hueco hasta `limit` se rellena con
-   * la búsqueda por texto libre de siempre.
+   * posición ~46 de 52, muy por debajo de cualquier límite razonable). El operador
+   * `!` además ignora tildes (buscar "relampago" sin tilde encuentra "Relámpago").
+   * Si hay coincidencia exacta se antepone; el resto del hueco hasta `limit` se
+   * rellena con `name:"..."` (busca solo en el nombre, no en el texto de reglas, y
+   * también ignora tildes en coincidencias parciales — a diferencia de la búsqueda
+   * de texto libre entre comillas, que si es sensible a tildes).
    */
-  async searchAndCache(query: string, limit = 8): Promise<Card[]> {
+  async searchAndCache(query: string, limit = 12): Promise<Card[]> {
     const sanitized = query.replace(/["\\]/g, "").trim();
     if (!sanitized) return [];
 
@@ -99,15 +102,15 @@ export class CardCatalogService {
       const exact = await this.scryfallClient.search(`!"${sanitized}" lang:any`);
       await addFrom(exact.data);
     } catch {
-      // Sin coincidencia exacta — seguimos con la búsqueda por texto libre.
+      // Sin coincidencia exacta — seguimos con la búsqueda por nombre.
     }
 
     if (cards.length < limit) {
       try {
-        const broad = await this.scryfallClient.search(`"${sanitized}" lang:any`);
+        const broad = await this.scryfallClient.search(`name:"${sanitized}" lang:any`);
         await addFrom(broad.data);
       } catch {
-        // Sin resultados de texto libre — si hubo coincidencia exacta, se devuelve igual.
+        // Sin resultados — si hubo coincidencia exacta, se devuelve igual.
       }
     }
 
