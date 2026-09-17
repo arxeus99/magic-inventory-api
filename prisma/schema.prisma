@@ -57,6 +57,10 @@ model Card {
   // (component === "token") — solo la referencia (id/nombre/tipo), no la carta completa.
   tokenParts      Json      @default("[]")
   lastSyncedAt    DateTime  @updatedAt
+  // Hash perceptual (dHash) de la imagen "normal" de esta impresión — para reconocimiento
+  // de cartas por foto. Se calcula aparte, no viene de Scryfall (por eso puede faltar en
+  // cartas cacheadas antes de esta funcionalidad, o si el backfill aún no le tocó el turno).
+  perceptualHash  String?
 
   priceSnapshots   PriceSnapshot[]
   inventoryItems   InventoryItem[]

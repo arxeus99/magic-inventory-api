@@ -1,5 +1,6 @@
 import { adminEmails, env } from "./env";
 import { prisma } from "./infrastructure/persistence/prisma/client";
+import { PrismaCardImageHashRepository } from "./infrastructure/persistence/prisma/PrismaCardImageHashRepository";
 import { PrismaCardRepository } from "./infrastructure/persistence/prisma/PrismaCardRepository";
 import { PrismaDeckRepository } from "./infrastructure/persistence/prisma/PrismaDeckRepository";
 import { PrismaInventoryRepository } from "./infrastructure/persistence/prisma/PrismaInventoryRepository";
@@ -8,6 +9,7 @@ import { PrismaPreconDeckRepository } from "./infrastructure/persistence/prisma/
 import { PrismaPriceSnapshotRepository } from "./infrastructure/persistence/prisma/PrismaPriceSnapshotRepository";
 import { PrismaUserRepository } from "./infrastructure/persistence/prisma/PrismaUserRepository";
 import { PrismaWishlistRepository } from "./infrastructure/persistence/prisma/PrismaWishlistRepository";
+import { SharpDHashImageHasher } from "./infrastructure/external/imaging/SharpDHashImageHasher";
 import { MtgJsonClient } from "./infrastructure/external/mtgjson/MtgJsonClient";
 import { ScryfallClient } from "./infrastructure/external/scryfall/ScryfallClient";
 import { GoogleAuthLibraryVerifier } from "./infrastructure/security/GoogleAuthLibraryVerifier";
@@ -23,8 +25,10 @@ import { CardCatalogService } from "./application/catalog/CardCatalogService";
 import { GetCardDetailUseCase } from "./application/catalog/GetCardDetailUseCase";
 import { GetCardOwnershipUseCase } from "./application/catalog/GetCardOwnershipUseCase";
 import { GetPriceHistoryUseCase } from "./application/catalog/GetPriceHistoryUseCase";
+import { BackfillImageHashesUseCase } from "./application/catalog/BackfillImageHashesUseCase";
 import { IdentifyCardUseCase } from "./application/catalog/IdentifyCardUseCase";
 import { ListCardPrintingsUseCase } from "./application/catalog/ListCardPrintingsUseCase";
+import { RecognizeCardFromImageUseCase } from "./application/catalog/RecognizeCardFromImageUseCase";
 import { SearchCardsUseCase } from "./application/catalog/SearchCardsUseCase";
 
 import { AddInventoryItemUseCase } from "./application/inventory/AddInventoryItemUseCase";
@@ -89,6 +93,8 @@ const preconDeckRepository = new PrismaPreconDeckRepository(prisma);
 export const userRepository = new PrismaUserRepository(prisma);
 const scryfallClient = new ScryfallClient(env.SCRYFALL_BASE_URL);
 const mtgJsonClient = new MtgJsonClient();
+const cardImageHashRepository = new PrismaCardImageHashRepository(prisma);
+const imageHasher = new SharpDHashImageHasher();
 
 export const tokenService = new JwtTokenService(env.JWT_SECRET);
 const googleVerifier = new GoogleAuthLibraryVerifier(env.GOOGLE_CLIENT_ID);
@@ -99,9 +105,22 @@ const loginWithGoogleUseCase = new LoginWithGoogleUseCase(userRepository, google
 const listUsersUseCase = new ListUsersUseCase(userRepository);
 const deleteUserUseCase = new DeleteUserUseCase(userRepository);
 
-const catalogService = new CardCatalogService(cardRepository, priceSnapshotRepository, scryfallClient);
+const catalogService = new CardCatalogService(
+  cardRepository,
+  priceSnapshotRepository,
+  scryfallClient,
+  cardImageHashRepository,
+  imageHasher,
+);
 
 const identifyCardUseCase = new IdentifyCardUseCase(catalogService, priceSnapshotRepository);
+const recognizeCardFromImageUseCase = new RecognizeCardFromImageUseCase(
+  imageHasher,
+  cardImageHashRepository,
+  cardRepository,
+  priceSnapshotRepository,
+);
+const backfillImageHashesUseCase = new BackfillImageHashesUseCase(cardRepository, cardImageHashRepository, imageHasher);
 const searchCardsUseCase = new SearchCardsUseCase(cardRepository, priceSnapshotRepository, scryfallClient);
 const getCardDetailUseCase = new GetCardDetailUseCase(catalogService, priceSnapshotRepository);
 const getPriceHistoryUseCase = new GetPriceHistoryUseCase(priceSnapshotRepository);
@@ -187,6 +206,7 @@ export const cardController = new CardController(
   listCardPrintingsUseCase,
   getCardOwnershipUseCase,
   autocompleteCardsUseCase,
+  recognizeCardFromImageUseCase,
 );
 
 export const inventoryController = new InventoryController(
@@ -235,4 +255,4 @@ export const matchController = new MatchController(
   matchBroadcaster,
 );
 
-export const adminController = new AdminController(syncDailyPricesUseCase);
+export const adminController = new AdminController(syncDailyPricesUseCase, backfillImageHashesUseCase);

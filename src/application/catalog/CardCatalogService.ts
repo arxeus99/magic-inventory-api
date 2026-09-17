@@ -1,6 +1,9 @@
 import { Card } from "../../domain/catalog/Card";
+import { CardImageHashRepository } from "../../domain/catalog/CardImageHashRepository";
 import { CardRepository } from "../../domain/catalog/CardRepository";
+import { ImageHasher } from "../../domain/catalog/ImageHasher";
 import { PriceSnapshotRepository } from "../../domain/pricing/PriceSnapshotRepository";
+import { fetchImageBuffer } from "../../infrastructure/external/imaging/fetchImageBuffer";
 import { ScryfallClient } from "../../infrastructure/external/scryfall/ScryfallClient";
 import { ScryfallMapper } from "../../infrastructure/external/scryfall/ScryfallMapper";
 import { ScryfallCard } from "../../infrastructure/external/scryfall/ScryfallTypes";
@@ -15,13 +18,28 @@ export class CardCatalogService {
     private readonly cardRepository: CardRepository,
     private readonly priceSnapshotRepository: PriceSnapshotRepository,
     private readonly scryfallClient: ScryfallClient,
+    private readonly imageHashRepository: CardImageHashRepository,
+    private readonly imageHasher: ImageHasher,
   ) {}
 
   private async cache(raw: ScryfallCard): Promise<Card> {
     const card = ScryfallMapper.toDomainCard(raw);
     await this.cardRepository.upsert(card);
     await this.priceSnapshotRepository.save(ScryfallMapper.toPriceSnapshot(raw, new Date()));
+    // Fire-and-forget: no bloquea la respuesta (esto pasa en cada búsqueda) — el índice de
+    // reconocimiento por foto crece solo, en segundo plano, a medida que se usa la app.
+    this.indexImageHash(card).catch(() => {
+      /* si falla, BackfillImageHashesUseCase la recogerá más tarde */
+    });
     return card;
+  }
+
+  private async indexImageHash(card: Card): Promise<void> {
+    const imageUrl = card.images.normal ?? card.images.small;
+    if (!imageUrl) return;
+    const buffer = await fetchImageBuffer(imageUrl);
+    const hash = await this.imageHasher.hash(buffer);
+    await this.imageHashRepository.save(card.id, hash);
   }
 
   async getOrFetchById(id: string): Promise<Card | null> {

@@ -5,5 +5,6 @@ import { asyncHandler } from "../asyncHandler";
 export function adminRoutes(controller: AdminController): Router {
   const router = Router();
   router.post("/sync-prices", asyncHandler(controller.syncPrices));
+  router.post("/backfill-image-hashes", asyncHandler(controller.backfillImageHashes));
   return router;
 }

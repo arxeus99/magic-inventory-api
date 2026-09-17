@@ -6,8 +6,10 @@ import { GetCardOwnershipUseCase } from "../../../application/catalog/GetCardOwn
 import { GetPriceHistoryUseCase } from "../../../application/catalog/GetPriceHistoryUseCase";
 import { IdentifyCardUseCase } from "../../../application/catalog/IdentifyCardUseCase";
 import { ListCardPrintingsUseCase } from "../../../application/catalog/ListCardPrintingsUseCase";
+import { RecognizeCardFromImageUseCase } from "../../../application/catalog/RecognizeCardFromImageUseCase";
 import { SearchCardsUseCase } from "../../../application/catalog/SearchCardsUseCase";
 import { isManaColor } from "../../../domain/catalog/ManaColor";
+import { ValidationError } from "../../../shared/errors/AppError";
 import { parseOrThrow } from "../../../shared/utils/validate";
 import { serializeCard, serializePriceSnapshot } from "../serializers";
 
@@ -48,6 +50,7 @@ export class CardController {
     private readonly listCardPrintingsUseCase: ListCardPrintingsUseCase,
     private readonly getCardOwnershipUseCase: GetCardOwnershipUseCase,
     private readonly autocompleteCardsUseCase: AutocompleteCardsUseCase,
+    private readonly recognizeCardFromImageUseCase: RecognizeCardFromImageUseCase,
   ) {}
 
   identify = async (req: Request, res: Response): Promise<void> => {
@@ -112,5 +115,20 @@ export class CardController {
     const query = parseOrThrow(autocompleteQuerySchema, req.query);
     const cards = await this.autocompleteCardsUseCase.execute({ query: query.q, limit: query.limit });
     res.json({ cards: cards.map(serializeCard) });
+  };
+
+  recognize = async (req: Request, res: Response): Promise<void> => {
+    const file = (req as Request & { file?: Express.Multer.File }).file;
+    if (!file) {
+      throw new ValidationError("Falta la imagen (campo 'image')");
+    }
+    const result = await this.recognizeCardFromImageUseCase.execute({ imageBuffer: file.buffer });
+    res.json({
+      candidates: result.candidates.map((c) => ({
+        card: serializeCard(c.card),
+        latestPrice: serializePriceSnapshot(c.latestPrice),
+        confidence: c.confidence,
+      })),
+    });
   };
 }
