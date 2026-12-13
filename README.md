@@ -1,138 +1,176 @@
 # 🧙 Magic Inventory API
 
-Backend de **Magic Inventory**: una herramienta personal para llevar el registro de una
-colección de cartas de *Magic: The Gathering* — inventario, lista de deseos, construcción
-de mazos (Standard y Commander), importación de mazos preconstruidos de Commander, y
-seguimiento de la tendencia de precio de cada carta a lo largo del tiempo.
+Backend for **Magic Inventory**, a multi-user web app for *Magic: The Gathering* players:
+collection tracking, wishlist, deck building (Standard and Commander), Commander precon
+import, daily price history, card recognition from photos and real-time multiplayer
+matches.
 
-🔗 **API en producción:** `https://magic-inventory-api.onrender.com`
-🔗 **Repo de la web:** [magic-inventory-web](https://github.com/arxeus99/magic-inventory-web)
+Built with **Node.js + TypeScript, Express, Prisma and PostgreSQL**, following
+**Domain-Driven Design**.
+
+> 🤖 **Built with AI-assisted development (Claude Code).** I defined the initial architecture and patterns (DDD, ports and adapters), and I decide every feature and test the result; the code itself is AI-generated.
+
+🔗 **Live API:** `https://magic-inventory-api.onrender.com`
+🔗 **Web client:** [magic-inventory-web](https://github.com/arxeus99/magic-inventory-web)
 
 ---
 
-## 📑 Índice
+## 📑 Contents
 
-- [🏗️ Arquitectura](#️-arquitectura)
-- [🔮 Fuentes de datos](#-fuentes-de-datos)
-- [📸 Reconocimiento de cartas](#-reconocimiento-de-cartas)
-- [🃏 Mazos y lista de deseos](#-mazos-y-lista-de-deseos)
-- [🚀 Puesta en marcha local](#-puesta-en-marcha-local)
-- [☁️ Deploy](#️-deploy)
+- [✨ Highlights](#-highlights)
+- [🏗️ Architecture](#️-architecture)
+- [🔑 Authentication and roles](#-authentication-and-roles)
+- [🔮 Data sources and pricing](#-data-sources-and-pricing)
+- [📸 Card recognition](#-card-recognition)
+- [🃏 Decks, wishlist and precons](#-decks-wishlist-and-precons)
+- [⚔️ Real-time multiplayer](#️-real-time-multiplayer)
+- [🚀 Running locally](#-running-locally)
+- [☁️ Deployment](#️-deployment)
 - [🌐 Endpoints](#-endpoints)
-- [🔑 Autenticación](#-autenticación)
-- [🗺️ Próximos pasos](#️-próximos-pasos)
 
 ---
 
-## 🏗️ Arquitectura
+## ✨ Highlights
 
-El backend sigue **Domain-Driven Design** con tres capas bien separadas:
+- **DDD with ports and adapters**: the domain knows nothing about Express, Prisma or
+  external APIs; everything is wired by hand in a single composition root.
+- **Google sign-in + JWT sessions**, per-user data and an admin role.
+- **Server-authoritative multiplayer** over Socket.IO, reusing the same use cases as
+  the REST API.
+- **Photo recognition with perceptual hashing** (dHash with `sharp`) plus an OCR-based
+  fallback.
+- **Own price history**: a nightly job stores daily price snapshots, since the card API
+  only gives today's price.
+- **Validation with Zod** for environment variables and incoming match actions.
+
+---
+
+## 🏗️ Architecture
 
 ```
 src/
-  domain/            # 🧠 Entidades, value objects y puertos (interfaces).
-                      #    No depende de nada externo: ni Express, ni Prisma, ni Scryfall.
-    catalog/           → Card, Legality, ManaColor, CardRepository
-    inventory/          → InventoryItem, CardCondition, InventoryRepository
-    wishlist/            → WishlistItem, WishlistRepository
-    deck/                → Deck, DeckFormat, DeckValidationService
-    precon/               → PreconDeck, PreconDeckRepository
-    pricing/               → PriceSnapshot, Money, PriceSnapshotRepository
+  domain/            # 🧠 Entities, value objects and ports (interfaces). No framework code.
+    auth/            → User, UserRepository, TokenService, GoogleIdTokenVerifier
+    catalog/         → Card, Legality, ManaColor, Rarity, CardType, ImageHasher, ...
+    inventory/       → InventoryItem, CardCondition, InventoryRepository
+    wishlist/        → WishlistItem, WishlistRepository
+    deck/            → Deck, DeckFormat, DeckValidationService, DeckRepository
+    precon/          → PreconDeck, PreconDeckRepository
+    pricing/         → PriceSnapshot, Money, PriceSnapshotRepository
+    match/           → Match, MatchAction, MatchPlayerState, MatchRepository
 
-  application/        # ⚙️ Casos de uso: orquestan dominio + puertos, sin lógica de HTTP/SQL.
-    catalog/, inventory/, wishlist/, deck/, precon/, pricing/
+  application/       # ⚙️ Use cases: orchestrate domain + ports, no HTTP/SQL logic.
+    auth/, catalog/, inventory/, wishlist/, deck/, precon/, pricing/, match/
 
-  infrastructure/     # 🔌 Implementaciones concretas de los puertos + entrada HTTP.
-    persistence/prisma/  → Prisma + PostgreSQL implementando los repositorios
-    external/scryfall/    → Cliente HTTP de Scryfall + mapeo a entidades de dominio
-    external/mtgjson/      → Cliente HTTP de MTGJSON (mazos preconstruidos de Commander)
-    http/                    → Express: rutas, controladores, middleware
-    jobs/                     → Cron diario de snapshots de precio
+  infrastructure/    # 🔌 Adapters
+    persistence/prisma/  → Prisma + PostgreSQL repositories
+    external/scryfall/   → Scryfall client + mapping to domain entities
+    external/mtgjson/    → MTGJSON client (Commander precons)
+    external/imaging/    → perceptual hashing with sharp
+    security/            → JWT issuing/verification, Google ID token verification
+    http/                → Express routes, controllers, middleware
+    realtime/            → Socket.IO server for live matches
+    jobs/                → nightly price snapshot cron
 
-  container.ts        # 🧩 Composition root: wiring manual de todas las dependencias (sin
-                       #    framework de DI)
+  shared/            # Errors, validation schemas, small utilities (fuzzy match, Hamming distance)
+  container.ts       # 🧩 Composition root: manual dependency wiring (no DI framework)
 ```
 
-Cada caso de uso depende solo de **puertos** (interfaces definidas en `domain/`), nunca
-de una implementación concreta — así el dominio no sabe que existe Prisma o Scryfall.
+Each use case depends only on **ports** defined in `domain/`, never on a concrete
+implementation. Swapping Prisma, Scryfall or the transport (HTTP vs. WebSocket) doesn't
+touch the domain.
 
 ---
 
-## 🔮 Fuentes de datos
+## 🔑 Authentication and roles
 
-### Scryfall — catálogo de cartas
-
-[Scryfall](https://scryfall.com/docs/api) es gratuita, sin autenticación, y tiene
-prácticamente todo lo que necesitamos: nombre, colores, rareza, expansión, imágenes,
-texto de reglas, legalidades por formato y un precio "spot" del día (USD y EUR). Lo
-único que **no** da es tendencia histórica de precio.
-
-El catálogo local (`Card`) funciona como caché *cache-aside*: cuando se identifica,
-busca o agrega al inventario una carta que no está localmente, se trae de Scryfall y se
-guarda. Esto evita sincronizar las +30.000 cartas que existen cuando el usuario solo
-tiene unos cientos en su colección.
-
-### Snapshots de precio propios
-
-Como Scryfall no ofrece histórico, `SyncDailyPricesUseCase` corre cada noche (`node-cron`,
-4am) y guarda un `PriceSnapshot` por carta y por día — así se construye una serie de
-tiempo propia con el correr de los días, tanto en USD como en EUR.
-
-### MTGJSON — mazos preconstruidos de Commander
-
-Scryfall no modela el concepto de "mazo preconstruido". [MTGJSON](https://mtgjson.com/api/v5/)
-sí lo hace, y cada carta de su decklist ya trae su `scryfallId` exacto — así que importar
-un precon no necesita fuzzy-matching: se resuelve carta por carta contra Scryfall y se
-crea un `Deck` real con todo su contenido.
+- **Sign in with Google only**: the web client sends Google's ID token to
+  `POST /auth/google`; the API verifies it with `google-auth-library`, creates or links
+  the user and returns its own **JWT**.
+- Every user-data route requires `Authorization: Bearer <token>`. Inventory, wishlist,
+  decks and matches belong to each user; the card catalog, prices and precons are shared.
+- **Admins** are defined by the `ADMIN_EMAILS` variable and can list and delete users.
+- Operational endpoints (manual price sync, image hash backfill) are protected by a
+  separate server-side **API key** (`X-API-Key`). It is never shipped to the browser.
 
 ---
 
-## 📸 Reconocimiento de cartas
+## 🔮 Data sources and pricing
 
-La API **no** hace OCR — eso corre en el propio navegador del cliente web
-(`tesseract.js`, vía WebAssembly, sin round-trip al servidor). El cliente manda el
-texto ya reconocido a `POST /cards/identify`, y el backend:
-
-1. Le pide a Scryfall autocompletado sobre ese texto (ya hace fuzzy matching).
-2. Trae la carta completa para cada nombre candidato y la cachea.
-3. Rankea los candidatos por similitud contra el texto OCR original.
-4. Devuelve la lista para que la app muestre "¿es esta carta?" cuando la confianza
-   no sea alta.
-
----
-
-## 🃏 Mazos y lista de deseos
-
-- **Mazos** (`Deck`): soporta los formatos **Standard** (60+ cartas, máximo 4 copias por
-  nombre, legalidad de rotación actual) y **Commander** (100 cartas exactas incluyendo
-  comandante, singleton salvo tierras básicas, comandante legendario o con permiso
-  explícito, identidad de color, lista de cartas baneadas). Toda la validación de
-  legalidad/baneo lee `Card.legalities` (viene de Scryfall), nunca listas hardcodeadas.
-- **Lista de deseos** (`WishlistItem`, "buscados"): cartas que el usuario quiere pero
-  todavía no posee. Al añadir una carta a un mazo que no está en la colección, la API
-  expone `GET /cards/oracle/:oracleId/ownership` para que el cliente pregunte si
-  añadirla a la colección o a la lista de deseos.
-- **Importación de precons**: `POST /precon-decks/:id/import` crea un mazo completo a
-  partir de un preconstruido de Commander y devuelve qué cartas no están todavía en la
-  colección, para resolverlas en bloque desde el cliente.
+- **[Scryfall](https://scryfall.com/docs/api)** — card data, images, legalities and the
+  daily price (USD/EUR). The local `Card` table works as a **cache-aside** cache: cards are
+  fetched and stored the first time they're needed instead of syncing the whole catalog.
+- **Daily price snapshots** — `SyncDailyPricesUseCase` runs every night at 4am
+  (`node-cron`) and stores one `PriceSnapshot` per card per day, building a price history
+  that Scryfall doesn't provide.
+- **[MTGJSON](https://mtgjson.com/api/v5/)** — official Commander precon decklists, each
+  card already linked to its Scryfall id, so imports need no fuzzy matching.
 
 ---
 
-## 🚀 Puesta en marcha local
+## 📸 Card recognition
 
-Requiere **Node 22+** y **PostgreSQL** corriendo (local o vía `docker compose up db`).
+Two complementary paths:
+
+1. **By photo** — `POST /cards/recognize` receives an image (`multer`, in memory), computes
+   a 64-bit **perceptual hash** (dHash with `sharp`) and ranks cached cards by
+   **Hamming distance**, returning candidates with a confidence score. Hashes for cached
+   cards are computed on the fly and can be backfilled with
+   `POST /admin/backfill-image-hashes`.
+2. **By text** — the web client runs **OCR in the browser** (`tesseract.js`) on the card
+   name and sends the text to `POST /cards/identify`, which uses Scryfall's fuzzy
+   autocomplete and ranks candidates by similarity.
+
+---
+
+## 🃏 Decks, wishlist and precons
+
+- **Decks**: Standard (60+ cards, max 4 copies) and Commander (exactly 100, singleton,
+  color identity, legendary commander, banned list). All legality checks read
+  `Card.legalities` from Scryfall, never hard-coded lists. Decks also expose the
+  **tokens** their cards can create.
+- **Wishlist**: cards you want but don't own yet, movable to the collection once acquired.
+- **Precons**: search and import an official Commander precon as a new deck, and later
+  **diff** your modified deck against the original list.
+
+---
+
+## ⚔️ Real-time multiplayer
+
+- Players create a match, share its **code**, join with one of their decks and start.
+- The **server owns the game state** (library, hand, battlefield, life…), so each player
+  only sees their own hand and library.
+- **Socket.IO** authenticates with the same JWT and lets clients join a match room, send
+  actions (validated with Zod) and receive state updates live. The socket is just another
+  transport over the same `ApplyMatchActionUseCase` used by the REST endpoints.
+
+---
+
+## 🚀 Running locally
+
+Requires **Node 22+** and **PostgreSQL** (local or via `docker compose up db`).
 
 ```bash
-cp .env.example .env   # ajustar DATABASE_URL / API_KEY si hace falta
+cp .env.example .env
 npm install
 npx prisma migrate dev
 npm run dev
 ```
 
-La API queda escuchando en `http://localhost:3000`. Todos los endpoints (excepto
-`/health`) requieren el header `X-API-Key` con el valor de `API_KEY` en `.env`.
+Environment variables (validated with Zod at startup):
 
-### 🐳 Con Docker
+| Variable | Purpose |
+|---|---|
+| `DATABASE_URL` / `DIRECT_URL` | PostgreSQL connection (pooled / direct for migrations) |
+| `JWT_SECRET` | Secret used to sign session tokens (16+ characters) |
+| `GOOGLE_CLIENT_ID` | OAuth client ID from Google Cloud Console (same as the web client) |
+| `API_KEY` | Key for the operational `/admin` endpoints |
+| `ADMIN_EMAILS` | Comma-separated admin emails (optional) |
+| `SCRYFALL_BASE_URL`, `PORT` | Optional, with defaults |
+
+The API listens on `http://localhost:3000`.
+
+### 🐳 With Docker
 
 ```bash
 docker compose up --build
@@ -140,97 +178,27 @@ docker compose up --build
 
 ---
 
-## ☁️ Deploy
+## ☁️ Deployment
 
-La API corre en producción sobre **Neon** (PostgreSQL gratis, *scale-to-zero*) +
-**Render** (gratis, 750h/mes). El archivo [`render.yaml`](render.yaml) de este repo
-configura el deploy como blueprint, corriendo `prisma migrate deploy` en cada push a
-`main`. Ver [`DEPLOY.md`](DEPLOY.md) para los pasos completos paso a paso.
-
-> 💡 Después de agregar un campo nuevo a `Card` (p. ej. legalidades), conviene forzar
-> `POST /admin/sync-prices` en vez de esperar al cron nocturno — así se rellena el dato
-> también en las cartas ya cacheadas.
+Runs on **Render** (free plan) with **Neon** serverless PostgreSQL. The
+[`render.yaml`](render.yaml) blueprint builds the app and runs `prisma migrate deploy` on
+every deploy; `API_KEY` and `JWT_SECRET` are generated by Render. See
+[`DEPLOY.md`](DEPLOY.md) for the step-by-step guide.
 
 ---
 
 ## 🌐 Endpoints
 
-### Cartas
+All routes except `/health` and `POST /auth/google` require a JWT.
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| `POST` | `/cards/identify` | Identifica una carta a partir de texto OCR |
-| `GET` | `/cards?name=&colors=&rarity=&setCode=` | Busca en el catálogo (local, con fallback a Scryfall) |
-| `GET` | `/cards/printings?name=` | Lista todas las impresiones/ediciones de una carta |
-| `GET` | `/cards/oracle/:oracleId/ownership` | Cuántas copias posee el usuario (cualquier edición) |
-| `GET` | `/cards/:id` | Detalle de una carta + último precio conocido |
-| `GET` | `/cards/:id/price-history` | Serie histórica de precio (snapshots diarios) |
-
-### Inventario
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| `POST` | `/inventory` | Agrega copias de una carta al inventario |
-| `GET` | `/inventory?name=&colors=&rarity=&setCode=&sortBy=&limit=&offset=` | Lista el inventario — filtrable, ordenable y paginado |
-| `GET` | `/inventory/value` | Valor de mercado aproximado de todo el inventario (USD y EUR) |
-| `GET` | `/inventory/sets` | Expansiones distintas presentes en el inventario |
-| `PATCH` | `/inventory/:id` | Actualiza cantidad, edición o notas de un ítem |
-| `DELETE` | `/inventory/:id` | Elimina un ítem del inventario |
-
-`sortBy` acepta `name`, `color`, `rarity`, `setCode`, `createdAt`.
-
-### Lista de deseos ("buscados")
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| `POST` | `/wishlist` | Añade una carta a la lista de deseos |
-| `GET` | `/wishlist` | Lista la lista de deseos |
-| `PATCH` | `/wishlist/:id` | Actualiza cantidad o notas |
-| `DELETE` | `/wishlist/:id` | Quita una carta de la lista |
-| `POST` | `/wishlist/:id/move-to-collection` | La mueve al inventario (ya conseguida) |
-
-### Mazos
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| `POST` | `/decks` | Crea un mazo vacío (`standard` o `commander`) |
-| `GET` | `/decks` | Lista los mazos |
-| `GET` | `/decks/:id` | Detalle de un mazo + validación de legalidad + valor total |
-| `PATCH` | `/decks/:id` | Renombra o cambia el comandante |
-| `DELETE` | `/decks/:id` | Elimina un mazo |
-| `POST` | `/decks/:id/cards` | Añade una carta al mazo |
-| `PATCH` | `/decks/:id/cards/:cardId` | Cambia la cantidad de una carta en el mazo |
-| `DELETE` | `/decks/:id/cards/:cardId` | Quita una carta del mazo |
-
-### Mazos preconstruidos de Commander
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| `GET` | `/precon-decks/search?q=` | Busca precons de Commander por nombre |
-| `GET` | `/precon-decks/:id` | Detalle de un precon (comandante + lista de cartas) |
-| `POST` | `/precon-decks/:id/import` | Importa el precon completo como un mazo nuevo |
-
-### Administración
-
-| Método | Ruta | Descripción |
-|---|---|---|
-| `POST` | `/admin/sync-prices` | Dispara manualmente la sincronización diaria de precios/datos |
-
----
-
-## 🔑 Autenticación
-
-Un único API key vía header `X-API-Key` — sin cuentas ni multiusuario, pensado para
-una colección personal. El key viaja también desde el navegador (visible en devtools):
-un compromiso aceptable para este caso de uso, pero no es seguridad real de cara a
-un uso multiusuario.
-
----
-
-## 🗺️ Próximos pasos
-
-- App **React Native** reutilizando `magic-inventory-web/src/lib/api/` tal cual.
-- Más formatos de mazo si hace falta (`DeckFormat` ya está pensado como una unión
-  pequeña y extensible, no hardcodeada a Standard/Commander para siempre).
-- Reintentos/backoff en `SyncDailyPricesUseCase` si Scryfall empieza a fallar seguido.
-- Dominio propio si se quiere dejar atrás el subdominio gratuito de Render.
+| Area | Routes |
+|---|---|
+| Auth | `POST /auth/google`, `GET /auth/me` |
+| Cards | `POST /cards/identify`, `POST /cards/recognize`, `GET /cards`, `GET /cards/printings`, `GET /cards/autocomplete`, `GET /cards/oracle/:oracleId/ownership`, `GET /cards/:id`, `GET /cards/:id/price-history` |
+| Inventory | `POST /inventory`, `GET /inventory`, `GET /inventory/value`, `GET /inventory/sets`, `PATCH /inventory/:id`, `DELETE /inventory/:id` |
+| Wishlist | `POST /wishlist`, `GET /wishlist`, `PATCH /wishlist/:id`, `DELETE /wishlist/:id`, `POST /wishlist/:id/move-to-collection` |
+| Decks | `POST /decks`, `GET /decks`, `GET /decks/:id`, `GET /decks/:id/precon-diff`, `GET /decks/:id/tokens`, `PATCH /decks/:id`, `DELETE /decks/:id`, `POST /decks/:id/cards`, `PATCH /decks/:id/cards/:cardId`, `DELETE /decks/:id/cards/:cardId` |
+| Precons | `GET /precon-decks/search`, `GET /precon-decks/:id`, `POST /precon-decks/:id/import` |
+| Matches | `POST /matches`, `POST /matches/join`, `GET /matches/:id`, `POST /matches/:id/start`, `POST /matches/:id/actions`, `GET /matches/:id/peek` |
+| Admin (users) | `GET /admin/users`, `DELETE /admin/users/:id` — JWT + admin role |
+| Admin (ops) | `POST /admin/sync-prices`, `POST /admin/backfill-image-hashes` — `X-API-Key` |
